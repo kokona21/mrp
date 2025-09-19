@@ -1,0 +1,43 @@
+package com.sxg.mrp.web.user.controller;
+
+import com.sxg.mrp.helper.AesIvHelper;
+import com.sxg.mrp.web.user.form.LoginForm;
+import com.sxg.mrp.web.user.service.HrmResourceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * @author: jisai
+ * @date: 2025/7/8 17:16
+ */
+@Slf4j
+@RestController
+@RequestMapping("/user")
+@Tag(name = "用户接口", description = "用户相关操作接口")
+public class UserController {
+
+    @Resource
+    private HrmResourceService hrmResourceService;
+
+    @Resource
+    private AesIvHelper aesIvHelper;
+
+    @PostMapping("/login")
+    @Operation(summary = "oa用户登录", description = "oa用户登录")
+    public void login(@Valid @RequestBody LoginForm loginForm) {
+        String username = loginForm.getUsername();
+        String decodeUserName = aesIvHelper.decode(username);
+        String password = aesIvHelper.decode(loginForm.getPassword());
+        this.hrmResourceService.login(decodeUserName, password);
+        log.info("用户登录，用户名: {}", decodeUserName);
+    }
+
+
+}
