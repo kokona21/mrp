@@ -1,6 +1,5 @@
 package com.sxg.mrp.config;
 
-import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import jakarta.annotation.PostConstruct;
@@ -19,6 +18,6 @@ public class MybatisPlusInterceptorConfig {
 
     @PostConstruct
     public void mybatisPlusPagination() {
-        mybatisPlusInterceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        mybatisPlusInterceptor.addInnerInterceptor(new PaginationInnerInterceptor());
     }
 }

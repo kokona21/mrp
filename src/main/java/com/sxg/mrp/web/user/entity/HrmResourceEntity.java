@@ -31,4 +31,7 @@ public class HrmResourceEntity implements Serializable {
     @TableField("password")
     private String password;
 
+    @TableField("workcode")
+    private String workCode;
+
 }
