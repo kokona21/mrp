@@ -1,7 +1,6 @@
 package com.sxg.mrp.config;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
-import cn.dev33.satoken.stp.StpUtil;
 import com.sxg.mrp.web.user.service.AuthService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Configuration;
@@ -18,16 +17,15 @@ public class SaTokenConfig implements WebMvcConfigurer {
     @Resource
     private AuthService authService;
 
+    private static final String[] urls = new String[]{
+            "/doc.html", "/webjars/**", "**/*.css", "**/*.js", "/v3/api-docs/**",
+            "/user/login", "/material/hello"
+    };
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new SaInterceptor(handler -> StpUtil.checkLogin()))
-                .addPathPatterns("/**")
-                .excludePathPatterns(
-                        "/doc.html", "/webjars/**", "**/*.css", "**/*.js", "/v3/api-docs/**",
-                        "/user/login", "/accounting/querySingleAccounting"
-                );
         //自定义鉴权
-        registry.addInterceptor(new SaInterceptor(handler -> authService.authenticate(handler)));
+        registry.addInterceptor(new SaInterceptor(handler -> authService.authenticate(handler))).addPathPatterns("/**").excludePathPatterns(urls);
         //注解鉴权
         registry.addInterceptor(new SaInterceptor()).addPathPatterns("/**");
     }
