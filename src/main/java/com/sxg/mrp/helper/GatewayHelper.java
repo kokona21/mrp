@@ -54,7 +54,7 @@ public record GatewayHelper(String name, String secret, String apiKey, String ad
         GateWayAuthVO auth = this.getAuth(DateHeader.DATE);
         Map<String, String> headers = new HashMap<>();
         headers.put("Authorization", auth.getAuthorization());
-        headers.put("x-date", auth.getDate());
+        headers.put(auth.getDateHeaderName(), auth.getDate());
         headers.put("apikey", auth.getApikey());
         if (customHeder != null && !customHeder.isEmpty()) {
             headers.putAll(customHeder);
@@ -68,7 +68,7 @@ public record GatewayHelper(String name, String secret, String apiKey, String ad
         GateWayAuthVO auth = this.getAuth(DateHeader.DATE);
         Map<String, String> headers = new HashMap<>();
         headers.put("Authorization", auth.getAuthorization());
-        headers.put("x-date", auth.getDate());
+        headers.put(auth.getDateHeaderName(), auth.getDate());
         headers.put("apikey", auth.getApikey());
         if (customHeder != null && !customHeder.isEmpty()) {
             headers.putAll(customHeder);

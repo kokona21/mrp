@@ -8,4 +8,9 @@ import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
  * @date: 2025/10/21 14:54
  */
 public interface MaterialTypeService extends IService<MaterialTypeEntity> {
+
+    /**
+     * 从GS同步物料类别数据
+     */
+    void syncFromGS();
 }

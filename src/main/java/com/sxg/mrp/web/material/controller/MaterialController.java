@@ -1,7 +1,10 @@
 package com.sxg.mrp.web.material.controller;
 
+import com.sxg.mrp.web.material.service.MaterialTypeService;
+import com.sxg.mrp.web.material.service.WarehouseService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,8 +17,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/material")
 public class MaterialController {
 
-    @GetMapping("/hello")
+    @Resource
+    private WarehouseService warehouseService;
+
+    @Resource
+    private MaterialTypeService materialTypeService;
+
+    @PostMapping("/hello")
     public void hello() {
-        log.info("Hello from MaterialController");
+        //warehouseService.syncFromGS();
+        materialTypeService.syncFromGS();
     }
 }

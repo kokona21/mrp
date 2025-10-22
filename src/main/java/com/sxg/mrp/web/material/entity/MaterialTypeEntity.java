@@ -33,6 +33,18 @@ public class MaterialTypeEntity extends BaseEntity {
     private String code;
 
     /**
+     * 级别
+     */
+    @TableField("level")
+    private Integer level;
+
+    /**
+     * 末级标识
+     */
+    @TableField("end_level_flag")
+    private Boolean endLevelFlag;
+
+    /**
      * 状态
      */
     @TableField("status")

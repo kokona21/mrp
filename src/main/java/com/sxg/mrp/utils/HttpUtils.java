@@ -37,9 +37,9 @@ public final class HttpUtils {
         //配置连接池
         PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager();
         //设置最大连接数
-        connectionManager.setMaxTotal(100);
+        connectionManager.setMaxTotal(200);
         //设置每个主机的最大连接数
-        connectionManager.setDefaultMaxPerRoute(10);
+        connectionManager.setDefaultMaxPerRoute(50);
         httpClient = HttpClients.custom().setConnectionManager(connectionManager).build();
     }
 

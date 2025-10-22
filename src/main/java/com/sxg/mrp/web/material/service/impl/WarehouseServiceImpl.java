@@ -12,6 +12,7 @@ import com.sxg.mrp.web.material.entity.WarehouseEntity;
 import com.sxg.mrp.web.material.mapper.WarehouseMapper;
 import com.sxg.mrp.web.material.service.WarehouseService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
  * @author: jisai
  * @date: 2025/10/21 15:14
  */
+@Slf4j
 @Service
 public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, WarehouseEntity> implements WarehouseService {
 
@@ -33,6 +35,7 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void syncFromGS() {
+        log.info("开始同步GS仓库数据");
         String requestBody = """
                 {
                   "whNo": "",
@@ -79,21 +82,27 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
                     WarehouseEntity updateEntity = new WarehouseEntity();
                     updateEntity.setId(existingEntity.getId());
                     updateEntity.setName(gsName);
+                    updateEntity.setVersion(existingEntity.getVersion());
                     updateList.add(updateEntity);
                 }
             }
             // 需要删除的数据
             List<String> needToDeleteCodeList = all.stream().filter(e -> e != null && !gsCodeMap.containsKey(e.getCode())).map(WarehouseEntity::getCode).toList();
             if (!insertList.isEmpty()) {
+                log.info("同步GS仓库数据，新增仓库数量：{}", insertList.size());
                 this.saveBatch(insertList);
             }
             if (!updateList.isEmpty()) {
+                log.info("同步GS仓库数据，更新仓库数量：{}", updateList.size());
                 this.updateBatchById(updateList);
             }
             if (!needToDeleteCodeList.isEmpty()) {
+                log.info("同步GS仓库数据，删除仓库数量：{}", needToDeleteCodeList.size());
                 this.lambdaUpdate().in(WarehouseEntity::getCode, needToDeleteCodeList).remove();
             }
+            log.info("同步GS仓库数据完成");
         } catch (Exception e) {
+            log.error("同步GS仓库数据失败", e);
             throw new CommonException("同步GS仓库数据失败", e);
         }
     }
