@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.sxg.common.Result;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.helper.GatewayHelper;
+import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.vo.GsMaterialSortVO;
 import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
@@ -35,6 +36,7 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void syncFromGS() {
+        log.info("开始同步GS物料类别数据");
         try {
             Result<GsTableResult<GsMaterialSortVO>> gsTableResultResult = gatewayHelper.sendPostRequest("/gs/cwbase/ossi/wapi/ossi_opendata/GetAllMaterialSorts", null, new TypeReference<>() {
             }, null);
@@ -52,10 +54,81 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
             List<MaterialTypeEntity> all = this.list();
             Map<String, MaterialTypeEntity> localCodeMap = all.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode())).collect(Collectors.toMap(MaterialTypeEntity::getCode, Function.identity(), (v1, v2) -> v2));
             Map<String, GsMaterialSortVO> gsCodeMap = new HashMap<>();
-            TreeMap<Integer, List<GsMaterialSortVO>> groupByLevel = gsMaterialSortVOList.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode()) && e.getLevel() != null).collect(Collectors.groupingBy(GsMaterialSortVO::getLevel, TreeMap::new, Collectors.toList()));
-            Map<Integer, List<MaterialTypeEntity>> localGroupByLevel = all.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode()) && e.getLevel() != null).collect(Collectors.groupingBy(MaterialTypeEntity::getLevel));
-            log.info("开始同步GS物料类别数据，共计{}级类别", groupByLevel.size());
-
+            List<MaterialTypeEntity> insertList = new ArrayList<>();
+            List<MaterialTypeEntity> updateList = new ArrayList<>();
+            for (GsMaterialSortVO gsVO : gsMaterialSortVOList) {
+                if (gsVO == null || StringUtils.isBlank(gsVO.getCode())) {
+                    continue;
+                }
+                String code = gsVO.getCode();
+                gsCodeMap.put(code, gsVO);
+                MaterialTypeEntity localEntity = localCodeMap.get(code);
+                if (localEntity == null) {
+                    MaterialTypeEntity typeEntity = CglibBeanUtils.copy(gsVO, MaterialTypeEntity::new);
+                    typeEntity.setEndLevelFlag("1".equals(gsVO.getEndLevelFlag()));
+                    typeEntity.setStatus(Boolean.TRUE);
+                    insertList.add(typeEntity);
+                    continue;
+                }
+                MaterialTypeEntity updatedEntity = new MaterialTypeEntity();
+                updatedEntity.setId(localEntity.getId());
+                updatedEntity.setVersion(localEntity.getVersion());
+                boolean needUpdate = false;
+                if (!StringUtils.equals(localEntity.getName(), gsVO.getName())) {
+                    updatedEntity.setName(gsVO.getName());
+                    needUpdate = true;
+                }
+                if (!Objects.equals(localEntity.getLevel(), gsVO.getLevel())) {
+                    updatedEntity.setLevel(gsVO.getLevel());
+                    needUpdate = true;
+                }
+                boolean gsEndLevelFlag = "1".equals(gsVO.getEndLevelFlag());
+                if (!Objects.equals(localEntity.getEndLevelFlag(), gsEndLevelFlag)) {
+                    updatedEntity.setEndLevelFlag(gsEndLevelFlag);
+                    needUpdate = true;
+                }
+                if (needUpdate) {
+                    updateList.add(updatedEntity);
+                }
+            }
+            // 需要删除的数据
+            List<Long> delteIdList = all.stream().filter(e -> e != null && !gsCodeMap.containsKey(e.getCode())).map(MaterialTypeEntity::getId).toList();
+            if (!delteIdList.isEmpty()) {
+                log.info("同步GS物料类别数据，删除本地物料类别数量：{}", delteIdList.size());
+                this.removeByIds(delteIdList);
+            }
+            if (!insertList.isEmpty()) {
+                log.info("同步GS物料类别数据，新增本地物料类别数量：{}", insertList.size());
+                this.saveBatch(insertList);
+            }
+            if (!updateList.isEmpty()) {
+                log.info("同步GS物料类别数据，更新本地物料类别数量：{}", updateList.size());
+                this.updateBatchById(updateList);
+            }
+            log.info("同步GS物料基础信息数据完成，开始构建物料类别树形结构");
+            TreeMap<Integer, List<GsMaterialSortVO>> gsGroupByLevel = gsMaterialSortVOList.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode()) && e.getLevel() != null).collect(Collectors.groupingBy(GsMaterialSortVO::getLevel, TreeMap::new, Collectors.toList()));
+            // 构建树形结构
+            List<MaterialTypeTreeVO<GsMaterialSortVO>> gsLevelOneTreeList = gsMaterialSortVOList.stream().filter(e -> e != null && Integer.valueOf(1).equals(e.getLevel())).map(e -> {
+                MaterialTypeTreeVO<GsMaterialSortVO> treeVO = new MaterialTypeTreeVO<>();
+                treeVO.setCode(e.getCode());
+                treeVO.setName(e.getName());
+                treeVO.setMaterialType(e);
+                return treeVO;
+            }).toList();
+            this.buildGSMaterialTypeTree(gsLevelOneTreeList, gsGroupByLevel);
+            //再次查询全部本地物料类别数据
+            List<MaterialTypeEntity> materialTypeEntityList = this.list();
+            Map<String, MaterialTypeEntity> materialTypeCodeMap = materialTypeEntityList.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode())).collect(Collectors.toMap(MaterialTypeEntity::getCode, Function.identity(), (v1, v2) -> v2));
+            // 同步物料类别数据，构建parentId
+            List<MaterialTypeEntity> updateParentIdList = new ArrayList<>();
+            for (MaterialTypeTreeVO<GsMaterialSortVO> treeVO : gsLevelOneTreeList) {
+                this.syncMaterialType(treeVO, materialTypeCodeMap, null, updateParentIdList);
+            }
+            if (!updateParentIdList.isEmpty()) {
+                log.info("同步GS物料类别数据，更新parentId数量：{}", updateParentIdList.size());
+                this.updateBatchById(updateParentIdList);
+            }
+            log.info("同步GS物料类别数据完成");
         } catch (Exception e) {
             log.error("同步GS物料类别数据失败", e);
             throw new CommonException("同步GS物料类别数据失败：" + e.getMessage(), e);
@@ -70,7 +143,7 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
             if (nextLevelList == null || nextLevelList.isEmpty()) {
                 continue;
             }
-            List<GsMaterialSortVO> currentNextLevel = nextLevelList.stream().filter(e -> e != null && StringUtils.startsWith(materialType.getMaterialSortPath(), e.getMaterialSortPath()) && materialType.getMaterialSortPath().length() + 4 == e.getMaterialSortPath().length()).toList();
+            List<GsMaterialSortVO> currentNextLevel = nextLevelList.stream().filter(e -> e != null && StringUtils.startsWith(e.getMaterialSortPath(), materialType.getMaterialSortPath()) && materialType.getMaterialSortPath().length() + 4 == e.getMaterialSortPath().length()).toList();
             if (currentNextLevel.isEmpty()) {
                 continue;
             }
@@ -87,12 +160,26 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
         }
     }
 
-    private void buildLocalMaterialTypeTree(List<MaterialTypeTreeVO<MaterialTypeEntity>> sameLevelLocalTypeList, List<MaterialTypeEntity> materialTypeEntityList) {
-        for (MaterialTypeTreeVO<MaterialTypeEntity> treeVO : sameLevelLocalTypeList) {
-            MaterialTypeEntity materialType = treeVO.getMaterialType();
-            Integer level = materialType.getLevel();
-            List<MaterialTypeEntity> nextLevel = materialTypeEntityList.stream().filter(e -> e != null && Objects.equals(e.getParentId(), materialType.getId()) && Objects.equals(e.getLevel(), level + 1)).toList();
-            //todo 明天继续
+    private void syncMaterialType(MaterialTypeTreeVO<GsMaterialSortVO> gsTree, Map<String, MaterialTypeEntity> localCodeMap, Long parentId, List<MaterialTypeEntity> updateList) {
+        String code = gsTree.getCode();
+        MaterialTypeEntity localEntity = localCodeMap.get(code);
+        if (localEntity == null) {
+            return;
+        }
+        Long dbParentId = localEntity.getParentId();
+        if (!Objects.equals(dbParentId, parentId)) {
+            MaterialTypeEntity updatedEntity = new MaterialTypeEntity();
+            updatedEntity.setId(localEntity.getId());
+            updatedEntity.setVersion(localEntity.getVersion());
+            updatedEntity.setParentId(parentId);
+            updateList.add(updatedEntity);
+        }
+        List<MaterialTypeTreeVO<GsMaterialSortVO>> children = gsTree.getChildren();
+        if (children == null || children.isEmpty()) {
+            return;
+        }
+        for (MaterialTypeTreeVO<GsMaterialSortVO> childTree : children) {
+            this.syncMaterialType(childTree, localCodeMap, localEntity.getId(), updateList);
         }
     }
 }

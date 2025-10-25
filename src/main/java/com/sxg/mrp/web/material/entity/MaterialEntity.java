@@ -61,16 +61,16 @@ public class MaterialEntity extends BaseEntity {
     private Boolean status;
 
     /**
-     * 体积
+     * 体积 无对应字段
      */
     @TableField("volume")
-    private Double volume;
+    private BigDecimal volume;
 
     /**
      * 单重
      */
     @TableField("unit_weight")
-    private Double unitWeight;
+    private BigDecimal unitWeight;
 
     /**
      * 防窜标识
@@ -97,19 +97,19 @@ public class MaterialEntity extends BaseEntity {
     private BigDecimal retailPrice;
 
     /**
-     * 初验标识
+     * 初验标识 无对应字段
      */
     @TableField("init_check_flag")
     private Boolean initCheckFlag;
 
     /**
-     * 检验标识
+     * 检验标识 无对应字段
      */
     @TableField("check_flag")
     private Boolean checkFlag;
 
     /**
-     * 抽检比例
+     * 抽检比例 无对应字段
      */
     @TableField("check_ratio")
     private BigDecimal checkRatio;

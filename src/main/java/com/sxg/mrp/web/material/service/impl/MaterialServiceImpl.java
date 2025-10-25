@@ -1,15 +1,203 @@
 package com.sxg.mrp.web.material.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.sxg.common.Result;
+import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.helper.GatewayHelper;
+import com.sxg.mrp.utils.CglibBeanUtils;
+import com.sxg.mrp.vo.GsMaterialVO;
+import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
+import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
 import com.sxg.mrp.web.material.mapper.MaterialMapper;
 import com.sxg.mrp.web.material.service.MaterialService;
+import com.sxg.mrp.web.material.service.MaterialTypeService;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * @author: jisai
  * @date: 2025/9/19 16:27
  */
+@Slf4j
 @Service
 public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEntity> implements MaterialService {
+
+    @Resource
+    private GatewayHelper gatewayHelper;
+
+    @Resource
+    private MaterialTypeService materialTypeService;
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void syncFromGS() {
+        log.info("开始同步GS物料数据");
+        try {
+            Result<GsTableResult<GsMaterialVO>> gsTableResultResult = gatewayHelper.sendPostRequest("gs/cwbase/ossi/wapi/ossi_opendata/getAllmaterials", null, new TypeReference<>() {
+            }, null);
+            if (gsTableResultResult == null) {
+                throw new CommonException("获取GS物料数据失败，返回结果为空");
+            }
+            GsTableResult<GsMaterialVO> gsTableData = gsTableResultResult.getData();
+            if (gsTableData == null) {
+                throw new CommonException("获取GS物料数据失败，数据为空");
+            }
+            List<GsMaterialVO> gsMaterialVOList = gsTableData.getTable();
+            if (gsMaterialVOList == null || gsMaterialVOList.isEmpty()) {
+                throw new CommonException("获取GS物料数据失败，数据列表为空");
+            }
+            List<MaterialTypeEntity> allMaterialType = materialTypeService.list();
+            Map<String, Long> typeCodeIdMap = allMaterialType.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getCode())).collect(Collectors.toMap(MaterialTypeEntity::getCode, MaterialTypeEntity::getId, (v1, v2) -> v2));
+            List<MaterialEntity> all = this.list();
+            Map<String, MaterialEntity> localCodeMap = all.stream().filter(e -> e != null && StringUtils.isNotBlank(e.getMaterialCode())).collect(Collectors.toMap(MaterialEntity::getMaterialCode, Function.identity(), (v1, v2) -> v2));
+            Map<String, GsMaterialVO> gsCodeMap = new HashMap<>();
+            List<MaterialEntity> insertList = new ArrayList<>();
+            List<MaterialEntity> updateList = new ArrayList<>();
+            for (GsMaterialVO gsMaterialVO : gsMaterialVOList) {
+                if (gsMaterialVO == null || StringUtils.isBlank(gsMaterialVO.getMaterialCode())) {
+                    continue;
+                }
+                String materialCode = gsMaterialVO.getMaterialCode();
+                gsCodeMap.put(materialCode, gsMaterialVO);
+                MaterialEntity materialEntity = localCodeMap.get(materialCode);
+                if (materialEntity == null) {
+                    // 新增
+                    MaterialEntity insertEntity = CglibBeanUtils.copy(gsMaterialVO, MaterialEntity::new);
+                    insertEntity.setStatus("0".equals(gsMaterialVO.getStatus()));
+                    Long materialTypeId = typeCodeIdMap.get(gsMaterialVO.getMaterialTypeCode());
+                    insertEntity.setMaterialType(materialTypeId);
+                    insertEntity.setChannelingFlag("1".equals(gsMaterialVO.getChannelingFlag()));
+                    insertList.add(insertEntity);
+                    continue;
+                }
+                // 更新
+                MaterialEntity updateEntity = this.compareAndUpdate(materialEntity, gsMaterialVO, typeCodeIdMap);
+                if (updateEntity != null) {
+                    updateList.add(updateEntity);
+                }
+            }
+            List<Long> deleteIdList = all.stream().filter(e -> e != null && !gsCodeMap.containsKey(e.getMaterialCode())).map(MaterialEntity::getId).toList();
+            if (!insertList.isEmpty()) {
+                this.saveBatch(insertList);
+                log.info("同步GS物料数据，新增物料数量：{}", insertList.size());
+            }
+            if (!updateList.isEmpty()) {
+                this.updateBatchById(updateList);
+                log.info("同步GS物料数据，更新物料数量：{}", updateList.size());
+            }
+            if (!deleteIdList.isEmpty()) {
+                this.removeByIds(deleteIdList);
+                log.info("同步GS物料数据，删除本地物料数量：{}", deleteIdList.size());
+            }
+            log.info("同步GS物料数据完成");
+        } catch (Exception e) {
+            log.error("同步GS物料数据失败", e);
+            throw new CommonException("同步GS物料数据失败：" + e.getMessage(), e);
+        }
+    }
+
+    private MaterialEntity compareAndUpdate(MaterialEntity localEntity, GsMaterialVO gsMaterialVO, Map<String, Long> typeCodeIdMap) {
+        MaterialEntity updatedEntity = new MaterialEntity();
+        updatedEntity.setId(localEntity.getId());
+        updatedEntity.setVersion(localEntity.getVersion());
+        boolean needUpdate = false;
+        if (!StringUtils.equals(localEntity.getMaterialName(), gsMaterialVO.getMaterialName())) {
+            updatedEntity.setMaterialName(gsMaterialVO.getMaterialName());
+            needUpdate = true;
+        }
+        Long newTypeId = typeCodeIdMap.get(gsMaterialVO.getMaterialTypeCode());
+        if (!Objects.equals(newTypeId, localEntity.getMaterialType())) {
+            updatedEntity.setMaterialType(newTypeId);
+            needUpdate = true;
+        }
+        if (!StringUtils.equals(localEntity.getMaterialSpec(), gsMaterialVO.getMaterialSpec())) {
+            updatedEntity.setMaterialSpec(gsMaterialVO.getMaterialSpec());
+            needUpdate = true;
+        }
+        if (!StringUtils.equals(localEntity.getMnemonicCode(), gsMaterialVO.getMnemonicCode())) {
+            updatedEntity.setMnemonicCode(gsMaterialVO.getMnemonicCode());
+            needUpdate = true;
+        }
+        boolean gsStatus = "0".equals(gsMaterialVO.getStatus());
+        if (!Objects.equals(localEntity.getStatus(), gsStatus)) {
+            updatedEntity.setStatus(gsStatus);
+            needUpdate = true;
+        }
+        BigDecimal unitWeight = localEntity.getUnitWeight();
+        BigDecimal gsMaterialVOUnitWeight = gsMaterialVO.getUnitWeight();
+        if (unitWeight != null && gsMaterialVOUnitWeight != null) {
+            if (unitWeight.compareTo(gsMaterialVOUnitWeight) != 0) {
+                updatedEntity.setUnitWeight(gsMaterialVOUnitWeight);
+                needUpdate = true;
+            }
+        } else if (unitWeight == null && gsMaterialVOUnitWeight != null) {
+            updatedEntity.setUnitWeight(gsMaterialVOUnitWeight);
+            needUpdate = true;
+        } else if (unitWeight != null) {
+            updatedEntity.setUnitWeight(null);
+            needUpdate = true;
+        }
+        boolean gsChannelingFlag = "1".equals(gsMaterialVO.getChannelingFlag());
+        if (!Objects.equals(localEntity.getChannelingFlag(), gsChannelingFlag)) {
+            updatedEntity.setChannelingFlag(gsChannelingFlag);
+            needUpdate = true;
+        }
+        BigDecimal overflowPercentage = localEntity.getOverflowPercentage();
+        BigDecimal gsMaterialVOOverflowPercentage = gsMaterialVO.getOverflowPercentage();
+        if (overflowPercentage != null && gsMaterialVOOverflowPercentage != null) {
+            if (overflowPercentage.compareTo(gsMaterialVOOverflowPercentage) != 0) {
+                updatedEntity.setOverflowPercentage(gsMaterialVOOverflowPercentage);
+                needUpdate = true;
+            }
+        } else if (overflowPercentage == null && gsMaterialVOOverflowPercentage != null) {
+            updatedEntity.setOverflowPercentage(gsMaterialVOOverflowPercentage);
+            needUpdate = true;
+        } else if (overflowPercentage != null) {
+            updatedEntity.setOverflowPercentage(null);
+            needUpdate = true;
+        }
+        BigDecimal deliveryOverflowPercentage = localEntity.getDeliveryOverflowPercentage();
+        BigDecimal gsMaterialVODeliveryOverflowPercentage = gsMaterialVO.getDeliveryOverflowPercentage();
+        if (deliveryOverflowPercentage != null && gsMaterialVODeliveryOverflowPercentage != null) {
+            if (deliveryOverflowPercentage.compareTo(gsMaterialVODeliveryOverflowPercentage) != 0) {
+                updatedEntity.setDeliveryOverflowPercentage(gsMaterialVODeliveryOverflowPercentage);
+                needUpdate = true;
+            }
+        } else if (deliveryOverflowPercentage == null && gsMaterialVODeliveryOverflowPercentage != null) {
+            updatedEntity.setDeliveryOverflowPercentage(gsMaterialVODeliveryOverflowPercentage);
+            needUpdate = true;
+        } else if (deliveryOverflowPercentage != null) {
+            updatedEntity.setDeliveryOverflowPercentage(null);
+            needUpdate = true;
+        }
+        BigDecimal retailPrice = localEntity.getRetailPrice();
+        BigDecimal gsMaterialVORetailPrice = gsMaterialVO.getRetailPrice();
+        if (retailPrice != null && gsMaterialVORetailPrice != null) {
+            if (retailPrice.compareTo(gsMaterialVORetailPrice) != 0) {
+                updatedEntity.setRetailPrice(gsMaterialVORetailPrice);
+                needUpdate = true;
+            }
+        } else if (retailPrice == null && gsMaterialVORetailPrice != null) {
+            updatedEntity.setRetailPrice(gsMaterialVORetailPrice);
+            needUpdate = true;
+        } else if (retailPrice != null) {
+            updatedEntity.setRetailPrice(null);
+            needUpdate = true;
+        }
+        if (!StringUtils.equals(localEntity.getOriginPlace(), gsMaterialVO.getOriginPlace())) {
+            updatedEntity.setOriginPlace(gsMaterialVO.getOriginPlace());
+            needUpdate = true;
+        }
+        return  needUpdate ? updatedEntity : null;
+    }
 }
