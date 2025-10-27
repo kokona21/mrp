@@ -1,9 +1,6 @@
 package com.sxg.mrp.web.material.controller;
 
-import com.sxg.mrp.web.material.service.MaterialService;
-import com.sxg.mrp.web.material.service.MaterialTypeService;
-import com.sxg.mrp.web.material.service.StorageOrgService;
-import com.sxg.mrp.web.material.service.WarehouseService;
+import com.sxg.mrp.web.material.service.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,11 +28,15 @@ public class MaterialController {
     @Resource
     private StorageOrgService storageOrgService;
 
+    @Resource
+    private MaterialStorageService materialStorageService;
+
     @PostMapping("/hello")
     public void hello() {
         //warehouseService.syncFromGS();
         //materialTypeService.syncFromGS();
         //materialService.syncFromGS();
-        storageOrgService.syncFromGS();
+        //storageOrgService.syncFromGS();
+        materialStorageService.syncFromWms();
     }
 }

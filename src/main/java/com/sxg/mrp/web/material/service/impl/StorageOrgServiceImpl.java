@@ -16,10 +16,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -112,5 +109,13 @@ public class StorageOrgServiceImpl extends ServiceImpl<StorageOrgMapper, Storage
             log.error("从GS同步仓储组织数据失败", e);
             throw new CommonException("从GS同步仓储组织数据失败: " + e.getMessage(), e);
         }
+    }
+
+    @Override
+    public List<StorageOrgEntity> listByOrgCodes(Collection<String> orgCodes) {
+        if (orgCodes == null || orgCodes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return this.lambdaQuery().in(StorageOrgEntity::getCode, orgCodes).list();
     }
 }

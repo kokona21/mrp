@@ -200,4 +200,17 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         }
         return  needUpdate ? updatedEntity : null;
     }
+
+    /**
+     * 根据物料编码列表获取物料信息
+     * @param materialCodes 物料编码列表
+     * @return 物料信息列表
+     */
+    @Override
+    public List<MaterialEntity> listByMaterialCodes(Collection<String> materialCodes) {
+        if (materialCodes == null || materialCodes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return this.lambdaQuery().in(MaterialEntity::getMaterialCode, materialCodes).list();
+    }
 }

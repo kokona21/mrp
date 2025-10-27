@@ -106,4 +106,17 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
             throw new CommonException("同步GS仓库数据失败", e);
         }
     }
+
+    /**
+     * 通过仓库编码列表获取仓库信息列表
+     * @param warehouseCodes 仓库编码列表
+     * @return 仓库信息列表
+     */
+    @Override
+    public List<WarehouseEntity> listByWarehouseCodes(Collection<String> warehouseCodes) {
+        if (warehouseCodes == null || warehouseCodes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return this.lambdaQuery().in(WarehouseEntity::getCode, warehouseCodes).list();
+    }
 }

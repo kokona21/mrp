@@ -23,12 +23,6 @@ public class MaterialStorageEntity extends BaseEntity {
     private static final long serialVersionUID = 5809410267422680855L;
 
     /**
-     * 物料id
-     */
-    @TableField("material_id")
-    private Long materialId;
-
-    /**
      * 库存组织id
      */
     @TableField("storage_org_id")
@@ -39,6 +33,12 @@ public class MaterialStorageEntity extends BaseEntity {
      */
     @TableField("warehouse_id")
     private Long warehouseId;
+
+    /**
+     * 物料id
+     */
+    @TableField("material_id")
+    private Long materialId;
 
     /**
      * 批次号
