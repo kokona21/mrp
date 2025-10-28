@@ -25,22 +25,40 @@ public class BomEntity extends BaseEntity {
     private static final long serialVersionUID = -2385111359824640058L;
 
     /**
-     * bom 编码
+     * 物料id
      */
-    @TableField("code")
-    private String code;
+    @TableField("material_id")
+    private Long materialId;
 
     /**
-     * bom 类别
+     * 状态 0:待启用 1：启用 2：停用
      */
-    @TableField("type")
-    private Long type;
+    @TableField("status")
+    private Integer status;
 
     /**
-     * bom 版本
+     * 包材主版本号
      */
-    @TableField("bom_version")
-    private Long bomVersion;
+    @TableField("main_version")
+    private Integer mainVersion;
+
+    /**
+     * 包材子版本号
+     */
+    @TableField("sub_version")
+    private Integer subVersion;
+
+    /**
+     * 套装号
+     */
+    @TableField("set_number")
+    private String setNumber;
+
+    /**
+     * 包材前缀版本号 暂时不确定如何构成
+     */
+    @TableField("prefix_version")
+    private String prefixVersion;
 
     /**
      * bom 描述
