@@ -37,28 +37,16 @@ public class BomEntity extends BaseEntity {
     private Integer status;
 
     /**
-     * 包材主版本号
+     * 主版本号
      */
     @TableField("main_version")
     private Integer mainVersion;
 
     /**
-     * 包材子版本号
+     * 子版本号
      */
     @TableField("sub_version")
     private Integer subVersion;
-
-    /**
-     * 套装号
-     */
-    @TableField("set_number")
-    private String setNumber;
-
-    /**
-     * 包材前缀版本号 暂时不确定如何构成
-     */
-    @TableField("prefix_version")
-    private String prefixVersion;
 
     /**
      * bom 描述
