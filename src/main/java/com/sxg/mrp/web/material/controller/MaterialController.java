@@ -1,6 +1,7 @@
 package com.sxg.mrp.web.material.controller;
 
 import com.sxg.mrp.web.material.service.*;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,4 +40,12 @@ public class MaterialController {
         //storageOrgService.syncFromGS();
         materialStorageService.syncFromWms();
     }
+
+    @Operation(summary = "包材版本变更")
+    @PostMapping("/changePackingMaterial")
+    public void changePackingMaterial() {
+
+    }
+
+
 }

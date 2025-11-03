@@ -28,7 +28,7 @@ public class BomDetailEntity extends BaseEntity {
     private Long bomId;
 
     /**
-     * 物料id
+     * 包材（原材料）物料id
      */
     @TableField("material_id")
     private Long materialId;

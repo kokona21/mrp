@@ -13,6 +13,8 @@ import java.io.Serial;
  * 包材小版本变动，不影响bom版本变动，
  * 在跑mrp计划时，默认取包材所有小版本号的所有库存。
  * 小版本（最小的那个版本）
+ * Z+“数字 01 开头”，+“.”+“数字开头”，大变更变化中间的数字，小变更变化后面的数字
+ * 例如：Z01.01、Z01.02、Z02.01
  * @author: jisai
  * @date: 2025/9/19 15:12
  */
@@ -25,7 +27,7 @@ public class BomEntity extends BaseEntity {
     private static final long serialVersionUID = -2385111359824640058L;
 
     /**
-     * 物料id
+     * 产成品物料id
      */
     @TableField("material_id")
     private Long materialId;
