@@ -1,7 +1,11 @@
 package com.sxg.mrp.web.material.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.sxg.common.PageResult;
 import com.sxg.common.Result;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.helper.GatewayHelper;
@@ -10,9 +14,11 @@ import com.sxg.mrp.vo.GsMaterialVO;
 import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
+import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.mapper.MaterialMapper;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.MaterialTypeService;
+import com.sxg.mrp.web.material.vo.MaterialVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -212,5 +218,37 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
             return Collections.emptyList();
         }
         return this.lambdaQuery().in(MaterialEntity::getMaterialCode, materialCodes).list();
+    }
+
+    /**
+     * 分页获取物料基础信息
+     * @param materialPageForm 物料分页查询表单
+     * @return 物料基础信息分页结果
+     */
+    @Override
+    public PageResult<MaterialVO> getMaterialBasicInfoPage(MaterialPageForm materialPageForm) {
+        LambdaQueryWrapper<MaterialEntity> queryWrapper = Wrappers.lambdaQuery(MaterialEntity.class);
+        Integer pageIndex = materialPageForm.getPageIndex();
+        Integer pageSize = materialPageForm.getPageSize();
+        String materialName = materialPageForm.getMaterialName();
+        String materialCode = materialPageForm.getMaterialCode();
+        if (StringUtils.isNotBlank(materialName)) {
+            queryWrapper.like(MaterialEntity::getMaterialName, materialName);
+        }
+        if (StringUtils.isNotBlank(materialCode)) {
+            queryWrapper.eq(MaterialEntity::getMaterialCode, materialCode);
+        }
+        Page<MaterialEntity> pageResult = this.page(new Page<>(pageIndex, pageSize), queryWrapper);
+        List<MaterialEntity> records = pageResult.getRecords();
+        Set<Long> materialTypeSet = records.stream().map(MaterialEntity::getMaterialType).collect(Collectors.toSet());
+        Map<Long, String> materialTypeIdNameMap = materialTypeService.getMaterialTypeNameMapByIds(materialTypeSet);
+        List<MaterialVO>  result = new ArrayList<>(records.size());
+        for (MaterialEntity materialEntity : records) {
+            MaterialVO materialVO = CglibBeanUtils.copy(materialEntity, MaterialVO::new);
+            String materialTypeName = materialTypeIdNameMap.get(materialEntity.getMaterialType());
+            materialVO.setMaterialType(materialTypeName);
+            result.add(materialVO);
+        }
+        return PageResult.buildPage(pageIndex, pageSize, pageResult.getTotal(), result);
     }
 }

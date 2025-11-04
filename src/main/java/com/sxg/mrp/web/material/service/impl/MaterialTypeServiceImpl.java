@@ -182,4 +182,15 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
             this.syncMaterialType(childTree, localCodeMap, localEntity.getId(), updateList);
         }
     }
+
+    /**
+     * 根据ids获取物料id - 物料类别名称Map
+     * @param ids 物料类别ids
+     * @return 物料id-物料类别名称Map
+     */
+    @Override
+    public Map<Long, String> getMaterialTypeNameMapByIds(Collection<Long> ids) {
+        List<MaterialTypeEntity> materialTypeEntityList = this.listByIds(ids);
+        return materialTypeEntityList.stream().collect(Collectors.toMap(MaterialTypeEntity::getId, MaterialTypeEntity::getName, (v1, v2) -> v2));
+    }
 }

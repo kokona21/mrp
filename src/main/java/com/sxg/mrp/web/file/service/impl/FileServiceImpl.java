@@ -12,6 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 /**
  * @author: jisai
  * @date: 2025/11/3 15:27
@@ -52,5 +57,17 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, FileEntity> impleme
            log.error("upload file error", e);
            throw new CommonException("文件上传失败，请稍后再试", e);
         }
+    }
+
+    /**
+     * 根据文件ID集合，批量检查文件是否存在
+     * @param fileIds 文件ID集合
+     * @return 文件ID与是否存在的映射关系
+     */
+    @Override
+    public Map<Long, Boolean> checkFilesExistenceByIds(Collection<Long> fileIds) {
+        List<FileEntity> fileEntities = this.listByIds(fileIds);
+        return fileEntities.stream()
+                .collect(Collectors.toMap(FileEntity::getId, fileEntity -> true));
     }
 }

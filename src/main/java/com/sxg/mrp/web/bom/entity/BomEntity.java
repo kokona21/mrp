@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
+import java.time.LocalDate;
 
 /**
  * bom 只有主版本号，没有小版本号
@@ -55,6 +56,19 @@ public class BomEntity extends BaseEntity {
      */
     @TableField("description")
     private String description;
+
+
+    /**
+     * 生效日期(当天的00:00:00生效)
+     */
+    @TableField("effective_date")
+    private LocalDate effectiveDate;
+
+    /**
+     * 失效日期(当天的23:59:59失效)
+     */
+    @TableField("expiry_date")
+    private LocalDate expiryDate;
 
 
 }
