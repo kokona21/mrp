@@ -42,7 +42,7 @@ public class StorageOrgServiceImpl extends ServiceImpl<StorageOrgMapper, Storage
                 {
                   "orgName": "",
                   "orgId": "",
-                  "OrganizationType": "",
+                  "OrganizationType": "3",
                   "orgNo": ""
                 }
                 """;

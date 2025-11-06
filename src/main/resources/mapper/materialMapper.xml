@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.material.mapper.MaterialMapper">
+
+    <select id="selectMaterialProduct" resultType="com.sxg.mrp.web.material.vo.MaterialProductVO">
+        select a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec, a.retail_price as retailPrice, a.channeling_flag as channelingFlag
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            b.code like concat('06', '%')
+            and a.deleted = 0 and b.deleted = 0
+            <if test="materialType != null and materialType != ''">
+                and b.id = #{materialType}
+            </if>
+            <if test="name != null and name != ''">
+                and a.material_name like concat('%', #{name}, '%')
+            </if>
+            <if test="code != null and code != ''">
+                and a.material_code like concat('%', #{code}, '%')
+            </if>
+            <if test="spec != null and spec != ''">
+                and a.material_spec like concat('%', #{spec}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectSimpleMaterialProduct" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id as id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.deleted = 0
+            and b.deleted = 0
+            and b.code like concat('06', '%')
+            <if test="keyword != null and keyword != ''">
+                and (material_name like concat('%', #{keyword}, '%')
+                or material_code like concat('%', #{keyword}, '%')
+                or material_spec like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+</mapper>

@@ -4,6 +4,10 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
+import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.ProductQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialProductVO;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.material.vo.MaterialVO;
 import jakarta.validation.Valid;
 
@@ -34,4 +38,18 @@ public interface MaterialService extends IService<MaterialEntity> {
      * @return 物料基础信息分页结果
      */
     PageResult<MaterialVO> getMaterialBasicInfoPage(@Valid MaterialPageForm materialPageForm);
+
+    /**
+     * 分页获取产成品信息
+     * @param queryForm 产成品查询表单
+     * @return 产成品信息分页结果
+     */
+    PageResult<MaterialProductVO> getMaterialProductPage(@Valid ProductQueryForm queryForm);
+
+    /**
+     * 分页获取产成品物料信息
+     * @param queryForm 产成品物料查询表单
+     * @return 产成品物料信息分页结果
+     */
+    PageResult<MaterialSimpleVO> getProductMaterialPage(@Valid ProductKeywordQueryForm queryForm);
 }

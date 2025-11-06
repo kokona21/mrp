@@ -10,8 +10,6 @@ import com.sxg.mrp.web.user.mapper.AuthMapper;
 import com.sxg.mrp.web.user.service.AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,7 +28,7 @@ public class AuthServiceImpl extends ServiceImpl<AuthMapper, AuthEntity> impleme
 
     private static final Cache<@NonNull String, Boolean> userNameCache = Caffeine.newBuilder().expireAfterWrite(12, TimeUnit.HOURS).build();
 
-    @EventListener(ApplicationReadyEvent.class)
+    //@EventListener(ApplicationReadyEvent.class)
     public void initCache() {
         List<AuthEntity> all = this.list();
         all.forEach(auth -> {

@@ -2,8 +2,12 @@ package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
+import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialTypeVO;
+import jakarta.validation.Valid;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -23,4 +27,12 @@ public interface MaterialTypeService extends IService<MaterialTypeEntity> {
      * @return 物料id-物料类别名称Map
      */
     Map<Long, String> getMaterialTypeNameMapByIds(Collection<Long> ids);
+
+    /**
+     * 获取物料类别
+     * @param materialTypeQueryForm 物料类别查询表单
+     * @param basicTypeCode 基础类别编码，查询以此编码开头的物料类别
+     * @return 物料类别视图对象列表
+     */
+    List<MaterialTypeVO> getMaterialType(@Valid MaterialTypeQueryForm materialTypeQueryForm, String basicTypeCode);
 }

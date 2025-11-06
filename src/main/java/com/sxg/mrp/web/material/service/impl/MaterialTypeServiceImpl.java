@@ -1,5 +1,7 @@
 package com.sxg.mrp.web.material.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.sxg.common.Result;
@@ -9,9 +11,11 @@ import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.vo.GsMaterialSortVO;
 import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
+import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
 import com.sxg.mrp.web.material.mapper.MaterialTypeMapper;
 import com.sxg.mrp.web.material.service.MaterialTypeService;
 import com.sxg.mrp.web.material.vo.MaterialTypeTreeVO;
+import com.sxg.mrp.web.material.vo.MaterialTypeVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -193,4 +197,72 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
         List<MaterialTypeEntity> materialTypeEntityList = this.listByIds(ids);
         return materialTypeEntityList.stream().collect(Collectors.toMap(MaterialTypeEntity::getId, MaterialTypeEntity::getName, (v1, v2) -> v2));
     }
+
+    @Override
+    public List<MaterialTypeVO> getMaterialType(MaterialTypeQueryForm materialTypeQueryForm, String basicTypeCode) {
+        Long id = materialTypeQueryForm.getId();
+        if (id != null) {
+            // 查询指定节点的子节点
+            LambdaQueryWrapper<MaterialTypeEntity> queryWrapper = Wrappers.lambdaQuery(MaterialTypeEntity.class);
+            queryWrapper.eq(MaterialTypeEntity::getParentId, id);
+            if (StringUtils.isNotBlank(basicTypeCode)) {
+                queryWrapper.likeRight(MaterialTypeEntity::getCode, basicTypeCode);
+            }
+            List<MaterialTypeEntity> materialTypeEntityList = this.list(queryWrapper);
+            return CglibBeanUtils.copyList(materialTypeEntityList, MaterialTypeVO::new);
+        }
+        String name = materialTypeQueryForm.getName();
+        if (StringUtils.isBlank(name)) {
+            // 查询一级节点 （走到这个分支说明id和name都没有值）
+            LambdaQueryWrapper<MaterialTypeEntity> queryWrapper = Wrappers.lambdaQuery(MaterialTypeEntity.class);
+            queryWrapper.eq(MaterialTypeEntity::getLevel, 1);
+            if (StringUtils.isNotBlank(basicTypeCode)) {
+                queryWrapper.likeRight(MaterialTypeEntity::getCode, basicTypeCode);
+            }
+            List<MaterialTypeEntity> materialTypeEntityList = this.list(queryWrapper);
+            return CglibBeanUtils.copyList(materialTypeEntityList, MaterialTypeVO::new);
+        }
+        // name 不为空 id 为null，模糊查询并构建树形结构
+        LambdaQueryWrapper<MaterialTypeEntity> queryWrapper = Wrappers.lambdaQuery(MaterialTypeEntity.class);
+        if (StringUtils.isNotBlank(basicTypeCode)) {
+            queryWrapper.likeRight(MaterialTypeEntity::getCode, basicTypeCode);
+        }
+        List<MaterialTypeEntity> all = this.list(queryWrapper);
+        List<MaterialTypeVO> allTreeVOList = CglibBeanUtils.copyList(all, MaterialTypeVO::new);
+        List<MaterialTypeEntity> allUntreedList = all.stream().filter(e -> StringUtils.isNotBlank(e.getName()) && StringUtils.contains(e.getName(), name)).toList();
+        Map<Long, MaterialTypeEntity> materialTypeIdMap = all.stream().collect(Collectors.toMap(MaterialTypeEntity::getId, Function.identity()));
+        Map<Long, MaterialTypeVO> treeVoIdMap = allTreeVOList.stream().collect(Collectors.toMap(MaterialTypeVO::getId, Function.identity()));
+        Set<Long> needIdSet = new HashSet<>();
+        // 构建所有需要的id集合
+        for (MaterialTypeEntity matchEntity : allUntreedList) {
+            Long currentId = matchEntity.getId();
+            needIdSet.add(currentId);
+            // 向上查找父节点
+            Long parentId = matchEntity.getParentId();
+            while (parentId != null) {
+                MaterialTypeEntity parentType = materialTypeIdMap.get(parentId);
+                if (parentType == null) break;
+                needIdSet.add(parentType.getId());
+                parentId = parentType.getParentId();
+            }
+        }
+        List<MaterialTypeVO> roots = new ArrayList<>();
+        // 构建树形结构
+        for (MaterialTypeVO materialTypeVO : allTreeVOList) {
+            if (!needIdSet.contains(materialTypeVO.getId())) {
+                continue;
+            }
+            Long parentId = materialTypeVO.getParentId();
+            if (parentId == null || !needIdSet.contains(parentId)) {
+                // 根节点
+                roots.add(materialTypeVO);
+                continue;
+            }
+            MaterialTypeVO parentVO = treeVoIdMap.get(parentId);
+            parentVO.getChildren().add(materialTypeVO);
+        }
+        return roots;
+    }
+
+
 }

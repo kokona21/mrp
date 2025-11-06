@@ -13,6 +13,7 @@ import java.math.BigDecimal;
  * 从GS同步
  * 数据，以及数据关系从WMS获取
  * 记录物料所属仓库和物料库存信息
+ * 04 开头 包材，06 开头 成品
  * @author: jisai
  * @date: 2025/9/19 16:02
  */

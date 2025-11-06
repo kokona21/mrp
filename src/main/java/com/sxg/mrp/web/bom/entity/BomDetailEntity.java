@@ -40,10 +40,16 @@ public class BomDetailEntity extends BaseEntity {
     private Long packingMaterialId;
 
     /**
-     * 用量 组成一个bom产品时，物料的用量
+     * 父件数量
      */
-    @TableField("quantity")
-    private BigDecimal quantity;
+    @TableField("parent_quantity")
+    private BigDecimal parentQuantity;
+
+    /**
+     * 子件数量
+     */
+    @TableField("child_quantity")
+    private BigDecimal childQuantity;
 
 
 }

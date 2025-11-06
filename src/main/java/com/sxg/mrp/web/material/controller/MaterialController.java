@@ -2,10 +2,11 @@ package com.sxg.mrp.web.material.controller;
 
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
-import com.sxg.mrp.web.material.form.PackingMaterialForm;
+import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
+import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.ProductQueryForm;
 import com.sxg.mrp.web.material.service.*;
-import com.sxg.mrp.web.material.vo.InvolveBomAndProductVO;
-import com.sxg.mrp.web.material.vo.MaterialVO;
+import com.sxg.mrp.web.material.vo.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,9 +43,6 @@ public class MaterialController {
     @Resource
     private MaterialStorageService materialStorageService;
 
-    @Resource
-    private PackingMaterialService packingMaterialService;
-
     @PostMapping("/hello")
     public void hello() {
         warehouseService.syncFromGS();
@@ -52,12 +50,6 @@ public class MaterialController {
         materialService.syncFromGS();
         storageOrgService.syncFromGS();
         materialStorageService.syncFromWms();
-    }
-
-    @Operation(summary = "包材版本变更")
-    @PostMapping("/changePackingMaterial")
-    public void changePackingMaterial(@Valid @RequestBody PackingMaterialForm packingMaterialForm) {
-        packingMaterialService.changePackingMaterialVersion(packingMaterialForm);
     }
 
     @GetMapping("/checkInvolveBomAndProduct/{packingMaterialId}")
@@ -68,11 +60,34 @@ public class MaterialController {
     }
 
     @GetMapping("/getMaterialBasicInfoPage")
-    @Operation(summary = "获取物料基础信息分页列表", description = "获取物料基础信息分页列表")
+    @Operation(summary = "获取物料基础信息分页列表", description = "获取物料基础信息分页列表（物料基础档案页面）")
     public PageResult<MaterialVO> getMaterialBasicInfoPage(@ParameterObject @Valid MaterialPageForm materialPageForm) {
         return materialService.getMaterialBasicInfoPage(materialPageForm);
     }
 
+    @GetMapping("/getMaterialType")
+    @Operation(summary = "获取物料类别列表", description = "获取物料类别（物料基础档案页面）")
+    public List<MaterialTypeVO> getMaterialType(@ParameterObject @Valid MaterialTypeQueryForm materialTypeQueryForm) {
+        return materialTypeService.getMaterialType(materialTypeQueryForm, null);
+    }
+
+    @GetMapping("/getProductType")
+    @Operation(summary = "获取产成品类别列表", description = "获取产成品类别（产成品基础档案表页面）")
+    public List<MaterialTypeVO> getProductType(@ParameterObject @Valid MaterialTypeQueryForm materialTypeQueryForm) {
+        return materialTypeService.getMaterialType(materialTypeQueryForm, "06");
+    }
+
+    @GetMapping("/getMaterialProductPage")
+    @Operation(summary = "获取产成品分页列表", description = "获取产成品分页列表（产成品基础档案页面）")
+    public PageResult<MaterialProductVO> getMaterialProductPage(@ParameterObject @Valid ProductQueryForm queryForm) {
+        return materialService.getMaterialProductPage(queryForm);
+    }
+
+    @GetMapping("/getProductMaterialPage")
+    @Operation(summary = "分页搜索产成品", description = "分页搜索产成品（包材版本管理页面）")
+    public PageResult<MaterialSimpleVO> getProductMaterialPage(@ParameterObject @Valid ProductKeywordQueryForm queryForm) {
+        return materialService.getProductMaterialPage(queryForm);
+    }
 
 
 

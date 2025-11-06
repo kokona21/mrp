@@ -15,9 +15,13 @@ import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
+import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.ProductQueryForm;
 import com.sxg.mrp.web.material.mapper.MaterialMapper;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.MaterialTypeService;
+import com.sxg.mrp.web.material.vo.MaterialProductVO;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.material.vo.MaterialVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -232,14 +236,21 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         Integer pageSize = materialPageForm.getPageSize();
         String materialName = materialPageForm.getMaterialName();
         String materialCode = materialPageForm.getMaterialCode();
+        Long materialType = materialPageForm.getMaterialType();
         if (StringUtils.isNotBlank(materialName)) {
             queryWrapper.like(MaterialEntity::getMaterialName, materialName);
         }
         if (StringUtils.isNotBlank(materialCode)) {
             queryWrapper.eq(MaterialEntity::getMaterialCode, materialCode);
         }
+        if (materialType != null) {
+            queryWrapper.eq(MaterialEntity::getMaterialType, materialType);
+        }
         Page<MaterialEntity> pageResult = this.page(new Page<>(pageIndex, pageSize), queryWrapper);
         List<MaterialEntity> records = pageResult.getRecords();
+        if (records.isEmpty()) {
+            return PageResult.buildPage(pageIndex, pageSize, pageResult.getTotal(), Collections.emptyList());
+        }
         Set<Long> materialTypeSet = records.stream().map(MaterialEntity::getMaterialType).collect(Collectors.toSet());
         Map<Long, String> materialTypeIdNameMap = materialTypeService.getMaterialTypeNameMapByIds(materialTypeSet);
         List<MaterialVO>  result = new ArrayList<>(records.size());
@@ -250,5 +261,37 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
             result.add(materialVO);
         }
         return PageResult.buildPage(pageIndex, pageSize, pageResult.getTotal(), result);
+    }
+
+    /**
+     * 分页获取产成品信息
+     * @param queryForm 产成品查询表单
+     * @return 产成品信息分页结果
+     */
+    @Override
+    public PageResult<MaterialProductVO> getMaterialProductPage(ProductQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        String code = queryForm.getCode();
+        String name = queryForm.getName();
+        String spec = queryForm.getSpec();
+        Page<MaterialProductVO> page = new Page<>(pageIndex, pageSize);
+        List<MaterialProductVO> pageResult = this.baseMapper.selectMaterialProduct(page, code, name, spec, queryForm.getMaterialType());
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
+    }
+
+    /**
+     * 分页获取产成品物料信息（简易结果）
+     * @param queryForm 产成品物料查询表单
+     * @return 产成品物料信息分页结果
+     */
+    @Override
+    public PageResult<MaterialSimpleVO> getProductMaterialPage(ProductKeywordQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        String keyword = queryForm.getKeyword();
+        Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectSimpleMaterialProduct(page, keyword);
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 }

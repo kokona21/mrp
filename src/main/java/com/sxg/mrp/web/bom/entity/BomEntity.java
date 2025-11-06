@@ -57,7 +57,6 @@ public class BomEntity extends BaseEntity {
     @TableField("description")
     private String description;
 
-
     /**
      * 生效日期(当天的00:00:00生效)
      */

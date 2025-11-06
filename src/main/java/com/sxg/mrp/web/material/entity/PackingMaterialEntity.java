@@ -43,10 +43,10 @@ public class PackingMaterialEntity extends BaseEntity {
      * 套装号
      */
     @TableField("set_number")
-    private String setNumber;
+    private Integer setNumber;
 
     /**
-     * 包材前缀版本号 暂时不确定如何构成
+     * 包材前缀版本号 批号，不管从哪里来，没有新增，一个物料对应多个。发生变更时，此批号不变
      */
     @TableField("prefix_version")
     private String prefixVersion;

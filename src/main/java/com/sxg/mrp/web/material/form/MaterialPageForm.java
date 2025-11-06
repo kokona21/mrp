@@ -30,4 +30,10 @@ public class MaterialPageForm extends PageRequest {
      */
     @Schema(description = "物料编码")
     private String materialCode;
+
+    /**
+     * 物料类型ID
+     */
+    @Schema(description = "物料类型ID")
+    private Long materialType;
 }
