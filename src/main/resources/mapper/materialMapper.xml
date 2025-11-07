@@ -31,7 +31,7 @@
         <where>
             a.deleted = 0
             and b.deleted = 0
-            and b.code like concat('06', '%')
+            and b.code like concat(#{baseTypeCode}, '%')
             <if test="keyword != null and keyword != ''">
                 and (material_name like concat('%', #{keyword}, '%')
                 or material_code like concat('%', #{keyword}, '%')

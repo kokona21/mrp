@@ -14,9 +14,9 @@ import java.io.Serial;
  * @date: 2025/10/28 10:34
  */
 @Data
-@TableName("packing_material")
+@TableName("packing_version")
 @EqualsAndHashCode(callSuper = true)
-public class PackingMaterialEntity extends BaseEntity {
+public class PackingVersionEntity extends BaseEntity {
 
     @Serial
     private static final long serialVersionUID = 2474109499038249847L;
@@ -26,6 +26,12 @@ public class PackingMaterialEntity extends BaseEntity {
      */
     @TableField("material_id")
     private Long materialId;
+
+    /**
+     * 包材版本名称
+     */
+    @TableField("packing_version_name")
+    private String PackingVersionName;
 
     /**
      * 包材主版本号

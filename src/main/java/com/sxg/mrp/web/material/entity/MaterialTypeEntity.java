@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serial;
 
 /**
+ * 04的是包材，06的是成品
  * @author: jisai
  * @date: 2025/10/21 14:42
  */

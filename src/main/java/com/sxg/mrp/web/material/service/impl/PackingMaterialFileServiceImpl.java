@@ -1,7 +1,7 @@
 package com.sxg.mrp.web.material.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.sxg.mrp.web.material.entity.PackingMaterialFileEntity;
+import com.sxg.mrp.web.material.entity.PackingVersionFileEntity;
 import com.sxg.mrp.web.material.mapper.PackingMaterialFileMapper;
 import com.sxg.mrp.web.material.service.PackingMaterialFileService;
 import lombok.extern.slf4j.Slf4j;
@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-public class PackingMaterialFileServiceImpl extends ServiceImpl<PackingMaterialFileMapper, PackingMaterialFileEntity> implements PackingMaterialFileService {
+public class PackingMaterialFileServiceImpl extends ServiceImpl<PackingMaterialFileMapper, PackingVersionFileEntity> implements PackingMaterialFileService {
 }

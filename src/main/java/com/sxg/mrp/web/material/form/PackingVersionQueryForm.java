@@ -13,8 +13,8 @@ import java.io.Serial;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(name = "包材查询表单", description = "包材查询表单")
-public class PackingMaterialQueryForm extends PageRequest {
+@Schema(name = "包材版本查询表单", description = "包材版本查询表单")
+public class PackingVersionQueryForm extends PageRequest {
 
     @Serial
     private static final long serialVersionUID = -2277395606216989411L;

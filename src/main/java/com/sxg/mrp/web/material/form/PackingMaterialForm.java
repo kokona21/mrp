@@ -38,22 +38,11 @@ public class PackingMaterialForm implements Serializable {
     private Integer changeType;
 
     /**
-     * 变更后版本号 包材主版本号
+     * 变更后版本号
+     * 根据变更类型来判断是哪个值，例如：1：套装号变更，则该值为变更后的套装号 2：包材主版本变更，则该值为变更后的主版本号 3：包材次版本号变更，则该值为变更后的次版本号
      */
-    @Schema(description = "变更后版本号 包材主版本号")
-    private Integer newMainVersion;
-
-    /**
-     * 变更后版本号 包材次版本号
-     */
-    @Schema(description = "变更后版本号 包材次版本号")
-    private Integer newSubVersion;
-
-    /**
-     * 变更后套装号
-     */
-    @Schema(description = "变更后套装号")
-    private String newSetNumber;
+    @Schema(description = "变更后的版本号")
+    private Integer newVersion;
 
     /**
      * 变更原因（变更内容里的变更类型）

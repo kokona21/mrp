@@ -28,16 +28,16 @@ public class BomDetailEntity extends BaseEntity {
     private Long bomId;
 
     /**
-     * 包材（原材料）物料id
-     */
-    @TableField("material_id")
-    private Long materialId;
-
-    /**
-     * 包材id（包材版本）
+     * packing_material_id
      */
     @TableField("packing_material_id")
     private Long packingMaterialId;
+
+    /**
+     * 包材版本
+     */
+    @TableField("packing_version_id")
+    private Long packingVersionId;
 
     /**
      * 父件数量

@@ -86,8 +86,15 @@ public class MaterialController {
     @GetMapping("/getProductMaterialPage")
     @Operation(summary = "分页搜索产成品", description = "分页搜索产成品（包材版本管理页面）")
     public PageResult<MaterialSimpleVO> getProductMaterialPage(@ParameterObject @Valid ProductKeywordQueryForm queryForm) {
-        return materialService.getProductMaterialPage(queryForm);
+        return materialService.getBasicTypeMaterialPage(queryForm, "06");
     }
+
+    @GetMapping("/getPackingMaterialPage")
+    @Operation(summary = "分页搜索包材", description = "分页搜索包材（新增包材版本弹窗）")
+    public PageResult<MaterialSimpleVO> getPackingMaterialPage(@ParameterObject @Valid ProductKeywordQueryForm queryForm) {
+        return materialService.getBasicTypeMaterialPage(queryForm, "04");
+    }
+
 
 
 

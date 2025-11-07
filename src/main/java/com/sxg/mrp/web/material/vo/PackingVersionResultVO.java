@@ -12,10 +12,17 @@ import java.io.Serializable;
  */
 @Data
 @Schema(name = "产成品结果VO", description = "产成品结果VO")
-public class PackingMaterialResultVO implements Serializable {
+public class PackingVersionResultVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -1386931707652843481L;
+
+
+    /**
+     * 包材版本id
+     */
+    @Schema(description = "包材版本id")
+    private Long id;
 
     /**
      * 物料名称
@@ -64,5 +71,23 @@ public class PackingMaterialResultVO implements Serializable {
      */
     @Schema(description = "备注")
     private String remark;
+
+    /**
+     * 变更类型 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更
+     */
+    @Schema(description = "变更类型 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更")
+    private Integer changeType;
+
+    /**
+     * 变更原因 1:企业信息变更 后续待黄明昆补充
+     */
+    @Schema(description = "变更原因 1:企业信息变更 后续待黄明昆补充")
+    private Integer changeReason;
+
+    /**
+     * 关联产成品个数
+     */
+    @Schema(description = "关联产成品个数")
+    private Long unionProductNumber;
 
 }

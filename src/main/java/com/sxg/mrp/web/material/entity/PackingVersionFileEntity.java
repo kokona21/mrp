@@ -13,29 +13,23 @@ import java.io.Serial;
  * @date: 2025/11/3 14:57
  */
 @Data
-@TableName("packing_material_file")
+@TableName("packing_version_file")
 @EqualsAndHashCode(callSuper = true)
-public class PackingMaterialFileEntity extends BaseEntity {
+public class PackingVersionFileEntity extends BaseEntity {
 
     @Serial
     private static final long serialVersionUID = 1310515468857931931L;
 
     /**
-     * 包材id
+     * 包材版本id
      */
-    @TableField("packing_material_id")
-    private Long packingMaterialId;
+    @TableField("packing_version_id")
+    private Long packingVersionId;
 
     /**
-     * 文件名称
+     * 文件id
      */
-    @TableField("file_name")
-    private String fileName;
-
-    /**
-     * 文件路径
-     */
-    @TableField("file_path")
-    private String filePath;
+    @TableField("file_id")
+    private Long fileId;
 
 }

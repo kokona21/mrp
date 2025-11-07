@@ -11,7 +11,7 @@ import java.io.Serializable;
  * @date: 2025/11/6 16:08
  */
 @Data
-@Schema(name = "产成品简要信息VO", description = "产成品简要信息VO")
+@Schema(name = "物料简要信息VO", description = "物料简要信息VO")
 public class MaterialSimpleVO implements Serializable {
 
     @Serial

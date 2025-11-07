@@ -31,5 +31,5 @@ public interface MaterialMapper extends BaseMapper<MaterialEntity> {
      * @param keyword 关键字
      * @return 产成品物料信息列表
      */
-    List<MaterialSimpleVO> selectSimpleMaterialProduct(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
+    List<MaterialSimpleVO> selectSimpleMaterialProduct(Page<MaterialSimpleVO> page, @Param("keyword") String keyword, @Param("baseTypeCode") String baseTypeCode);
 }

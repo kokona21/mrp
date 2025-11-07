@@ -283,15 +283,16 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
     /**
      * 分页获取产成品物料信息（简易结果）
      * @param queryForm 产成品物料查询表单
+     * @param baseTypeCode 物料分类编码例如：04的是包材，06的是成品
      * @return 产成品物料信息分页结果
      */
     @Override
-    public PageResult<MaterialSimpleVO> getProductMaterialPage(ProductKeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(ProductKeywordQueryForm queryForm, String baseTypeCode) {
         Integer pageIndex = queryForm.getPageIndex();
         Integer pageSize = queryForm.getPageSize();
         String keyword = queryForm.getKeyword();
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
-        List<MaterialSimpleVO> pageResult = this.baseMapper.selectSimpleMaterialProduct(page, keyword);
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectSimpleMaterialProduct(page, keyword, baseTypeCode);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 }

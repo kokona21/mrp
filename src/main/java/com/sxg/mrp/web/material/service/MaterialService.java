@@ -49,7 +49,8 @@ public interface MaterialService extends IService<MaterialEntity> {
     /**
      * 分页获取产成品物料信息
      * @param queryForm 产成品物料查询表单
+     * @param baseTypeCode 物料分类编码例如：04的是包材，06的是成品
      * @return 产成品物料信息分页结果
      */
-    PageResult<MaterialSimpleVO> getProductMaterialPage(@Valid ProductKeywordQueryForm queryForm);
+    PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(@Valid ProductKeywordQueryForm queryForm, String baseTypeCode);
 }
