@@ -28,10 +28,10 @@ public class PackingVersionEntity extends BaseEntity {
     private Long materialId;
 
     /**
-     * 包材版本名称
+     * 套装号
      */
-    @TableField("packing_version_name")
-    private String PackingVersionName;
+    @TableField("set_number")
+    private Integer setNumber;
 
     /**
      * 包材主版本号
@@ -46,16 +46,29 @@ public class PackingVersionEntity extends BaseEntity {
     private Integer subVersion;
 
     /**
-     * 套装号
+     * 变更类型 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更
      */
-    @TableField("set_number")
-    private Integer setNumber;
+    @TableField("change_type")
+    private Integer changeType;
 
     /**
-     * 包材前缀版本号 批号，不管从哪里来，没有新增，一个物料对应多个。发生变更时，此批号不变
+     * 变更原因
      */
-    @TableField("prefix_version")
-    private String prefixVersion;
+    @TableField("change_reason")
+    private Long changeReason;
+
+    /**
+     * 变更描述
+     */
+    @TableField("change_description")
+    private String changeDescription;
+
+    /**
+     * 从哪个版本变更而来
+     */
+    @TableField("from_version_id")
+    private Long fromVersionId;
+
 
     /**
      * 备注

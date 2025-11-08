@@ -23,9 +23,6 @@ public class PackingVersionUpdateForm implements Serializable {
     @NotNull(message = "id不能为空")
     private Long id;
 
-    @Schema(description = "包材版本名称")
-    @Length(max = 30, message = "包材版本名称长度不能超过30个字符")
-    private String PackingVersionName;
 
     @Schema(description = "备注")
     @Length(max = 60, message = "备注长度不能超过60个字符")

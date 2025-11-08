@@ -1,18 +1,24 @@
 package com.sxg.mrp.web.material.controller;
 
 import com.sxg.common.PageResult;
+import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.material.form.PackingMaterialForm;
 import com.sxg.mrp.web.material.form.PackingVersionAddForm;
 import com.sxg.mrp.web.material.form.PackingVersionQueryForm;
 import com.sxg.mrp.web.material.form.PackingVersionUpdateForm;
+import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
+import com.sxg.mrp.web.material.vo.PackingVersionChangeReasonVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * @author: jisai
@@ -25,6 +31,9 @@ public class PackingVersionController {
 
     @Resource
     private PackingVersionService packingVersionService;
+
+    @Resource
+    private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
     @Operation(summary = "包材版本变更")
     @PostMapping("/changePackingMaterial")
@@ -48,6 +57,27 @@ public class PackingVersionController {
     @Operation(summary = "更新包材版本号", description = "更新包材版本号")
     public void updatePackingVersion(@Valid @RequestBody PackingVersionUpdateForm updateForm) {
         packingVersionService.updatePackingVersion(updateForm);
+    }
+
+    @GetMapping("/getLevelOneChangeReason")
+    @Operation(summary = "获取一级变更原因列表", description = "获取一级变更原因列表")
+    public List<PackingVersionChangeReasonVO> getLevelOneChangeReason() {
+        return packingVersionChangeReasonService.getLevelOneChangeReason();
+    }
+
+    @GetMapping("/getChangeReasonByParentId")
+    @Operation(summary = "根据父级ID获取变更原因列表", description = "根据父级ID获取变更原因列表")
+    public List<PackingVersionChangeReasonVO> getChangeReasonByParentId(@RequestParam("parentId") @Schema(description = "父级id") Long parentId) {
+        return packingVersionChangeReasonService.getByParentId(parentId);
+    }
+
+    @GetMapping("/validatePackingVersionAvailable/{packingMaterialId}")
+    @Operation(summary = "验证包材版本是否可用", description = "验证包材版本是否可用")
+    public void validatePackingVersionAvailable(@PathVariable("packingMaterialId") @Schema(description = "包材物料id") Long packingMaterialId, @RequestParam("setNumber") @Schema(description = "套装号") Integer setNumber, @RequestParam("mainVersion") @Schema(description = "主版本号") Integer mainVersion, @RequestParam("subVersion") @Schema(description = "子版本号") Integer subVersion) {
+        if (packingMaterialId == null || setNumber == null || mainVersion == null || subVersion == null) {
+            throw new CommonException("参数不能为空");
+        }
+        packingVersionService.validatePackingVersionAvailable(packingMaterialId, setNumber, mainVersion, subVersion);
     }
 
 

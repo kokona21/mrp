@@ -5,7 +5,7 @@
 <mapper namespace="com.sxg.mrp.web.material.mapper.PackingVersionMapper">
 
     <select id="selectPackingVersionByPage" resultType="com.sxg.mrp.web.material.vo.PackingVersionResultVO">
-        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.prefix_version as prefixVersion, a.remark,
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.remark,
         b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec,
         c.change_type as changeType, c.change_reason as changeReason
         from packing_version a left join material b on a.material_id = b.id
@@ -24,7 +24,7 @@
             </if>
             and a.deleted = 0 and b.deleted = 0 and c.deleted = 0 and d.deleted = 0 and e.deleted = 0
         </where>
-        group by a.id, a.main_version, a.sub_version, a.set_number, a.prefix_version, a.remark, b.material_code, b.material_name, b.material_spec, c.change_type, c.change_reason
+        group by a.id, a.main_version, a.sub_version, a.set_number, a.remark, b.material_code, b.material_name, b.material_spec, c.change_type, c.change_reason
     </select>
 
     <select id="countProductReferenceTimes" resultType="com.sxg.mrp.web.material.vo.IdCountVO">

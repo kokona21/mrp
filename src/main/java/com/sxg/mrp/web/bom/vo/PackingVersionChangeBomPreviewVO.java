@@ -23,13 +23,13 @@ public class PackingVersionChangeBomPreviewVO implements Serializable {
      * 产成品个数
      */
     @Schema(description = "产成品个数")
-    private Integer productNumber;
+    private Integer productNumber = 0;
 
     /**
      * BOM个数
      */
     @Schema(description = "BOM个数")
-    private Integer bomNumber;
+    private Integer bomNumber = 0;
 
     /**
      * 详情列表

@@ -1,5 +1,7 @@
 package com.sxg.mrp.web.material.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
@@ -13,6 +15,7 @@ import com.sxg.mrp.web.material.form.PackingVersionAddForm;
 import com.sxg.mrp.web.material.form.PackingVersionQueryForm;
 import com.sxg.mrp.web.material.form.PackingVersionUpdateForm;
 import com.sxg.mrp.web.material.mapper.PackingVersionMapper;
+import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.IdCountVO;
@@ -23,6 +26,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -39,6 +43,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Resource
     private PackingVersionFileService packingVersionFileService;
+
+    @Resource
+    private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
     /**
      * 包材版本变更
@@ -75,11 +82,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         Page<PackingVersionResultVO> page = new Page<>(queryForm.getPageIndex(), queryForm.getPageSize());
         List<PackingVersionResultVO> result = this.baseMapper.selectPackingVersionByPage(page, queryForm.getMaterialCode(), queryForm.getMaterialName(), queryForm.getProductId());
         //关联产成品个数查询
-        List<Long> packingVersionIds = result.stream().map(PackingVersionResultVO::getId).toList();
+        List<Long> packingVersionIds = new ArrayList<>(result.size());
+        List<Long> changeIds = new ArrayList<>(result.size());
+        for (PackingVersionResultVO packingVersionResultVO : result) {
+            packingVersionIds.add(packingVersionResultVO.getId());
+            changeIds.add(packingVersionResultVO.getChangeReason());
+        }
+        //查询变更原因描述
+        Map<Long, String> changeReasonMap = packingVersionChangeReasonService.getChangeReasonMapByIds(changeIds);
+        //查询包材版本被产成品引用次数
         List<IdCountVO> idCountVOList = this.baseMapper.countProductReferenceTimes(packingVersionIds);
         Map<Long, Long> idCountMap = idCountVOList.stream().collect(java.util.stream.Collectors.toMap(IdCountVO::getId, IdCountVO::getTimes));
+        //查询关联文件
+
         for (PackingVersionResultVO packingVersionResultVO : result) {
             packingVersionResultVO.setUnionProductNumber(idCountMap.get(packingVersionResultVO.getId()));
+            packingVersionResultVO.setChangeReasonDesc(changeReasonMap.get(packingVersionResultVO.getChangeReason()));
         }
         return PageResult.buildPage(queryForm.getPageIndex(), queryForm.getPageSize(), page.getTotal(), page.getPages(), result);
     }
@@ -115,22 +133,38 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (packingVersionEntity == null) {
             throw new CommonException("包材版本不存在，无法更新");
         }
-        String packingVersionName = updateForm.getPackingVersionName();
         String remark = updateForm.getRemark();
         PackingVersionEntity updateEntity = new PackingVersionEntity();
         updateEntity.setId(id);
         updateEntity.setVersion(packingVersionEntity.getVersion());
         boolean update = false;
-        if (!StringUtils.equals(packingVersionName, packingVersionEntity.getPackingVersionName())) {
-            updateEntity.setPackingVersionName(packingVersionName);
-            update = true;
-        }
         if (!StringUtils.equals(remark, packingVersionEntity.getRemark())) {
             updateEntity.setRemark(remark);
             update = true;
         }
         if (update) {
             this.updateById(updateEntity);
+        }
+    }
+
+    /**
+     * 验证包材版本是否可用
+     * @param packingMaterialId 包材物料id
+     * @param setNumber 套装号
+     * @param mainVersion 主版本号
+     * @param subVersion 子版本号
+     */
+    @Override
+    public void validatePackingVersionAvailable(Long packingMaterialId, Integer setNumber, Integer mainVersion, Integer subVersion) {
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.eq(PackingVersionEntity::getMaterialId, packingMaterialId);
+        queryWrapper.eq(PackingVersionEntity::getSetNumber, setNumber);
+        queryWrapper.eq(PackingVersionEntity::getMainVersion, mainVersion);
+        queryWrapper.eq(PackingVersionEntity::getSubVersion, subVersion);
+        queryWrapper.last("limit 1");
+        boolean exists = this.exists(queryWrapper);
+        if (exists) {
+            throw new CommonException("包材版本已存在，请更换版本后重试");
         }
     }
 }

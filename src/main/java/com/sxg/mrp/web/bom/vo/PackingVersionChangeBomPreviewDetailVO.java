@@ -1,10 +1,12 @@
 package com.sxg.mrp.web.bom.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 包材版本变更引起BOM更新预览详情VO
@@ -19,26 +21,56 @@ public class PackingVersionChangeBomPreviewDetailVO implements Serializable {
     private static final long serialVersionUID = -4604256370811038982L;
 
     /**
-     * bom主版本号（旧）
+     * bom主键ID
      */
-    @Schema(description = "bom主版本号（旧）")
-    private Integer oldMainVersion;
+    @JsonIgnore
+    private Long id;
 
     /**
-     * bom子版本号（旧）
+     * bom 库存组织id
      */
-    @Schema(description = "bom子版本号（旧）")
-    private Integer oldSubVersion;
+    @JsonIgnore
+    private Long storageOrgId;
 
     /**
-     * bom主版本号（新）
+     * 产成品id
      */
-    @Schema(description = "bom主版本号（新）")
-    private Integer newMainVersion;
+    @JsonIgnore
+    private Long materialId;
 
     /**
-     * bom子版本号（新）
+     * 库存组织名称
      */
-    @Schema(description = "bom子版本号（新）")
-    private Integer newSubVersion;
+    @Schema(description = "库存组织名称")
+    private String storageOrgName;
+
+    /**
+     * 库存组织编码
+     */
+    @Schema(description = "库存组织编码")
+    private String storageOrgCode;
+
+    /**
+     * 物料编码
+     */
+    @Schema(description = "物料编码")
+    private String materialCode;
+
+    /**
+     * 物料名称
+     */
+    @Schema(description = "物料名称")
+    private String materialName;
+
+    /**
+     * 规格型号
+     */
+    @Schema(description = "规格型号")
+    private String materialSpec;
+
+    /**
+     * 当前库存
+     */
+    @Schema(description = "当前库存")
+    private BigDecimal currentStock;
 }

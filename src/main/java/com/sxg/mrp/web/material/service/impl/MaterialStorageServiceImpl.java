@@ -1,5 +1,7 @@
 package com.sxg.mrp.web.material.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.sxg.common.Result;
@@ -195,5 +197,20 @@ public class MaterialStorageServiceImpl extends ServiceImpl<MaterialStorageMappe
             log.error("从WMS同步物料库存数据失败", e);
             throw new CommonException("从WMS同步物料库存数据失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 根据组织id集合和物料id集合批量获取物料库存信息
+     * @param orgIds 组织id集合
+     * @param materialIds 物料id集合
+     * @return 物料库存信息列表
+     */
+    @Override
+    public List<MaterialStorageEntity> getBatchStorageByOrgAndMaterialId(Collection<Long> orgIds, Collection<Long> materialIds) {
+        LambdaQueryWrapper<MaterialStorageEntity> queryWrapper = Wrappers.lambdaQuery(MaterialStorageEntity.class);
+        queryWrapper.select(MaterialStorageEntity::getId, MaterialStorageEntity::getMaterialId, MaterialStorageEntity::getStorageOrgId, MaterialStorageEntity::getStorageQuantity);
+        queryWrapper.in(MaterialStorageEntity::getMaterialId, materialIds);
+        queryWrapper.in(MaterialStorageEntity::getStorageOrgId, orgIds);
+        return this.list(queryWrapper);
     }
 }

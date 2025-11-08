@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.bom.mapper.BomMapper">
+    <select id="selectPackingVersionChangeBomPreviewDetails" resultType="com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO">
+        select a.id, a.material_id as materialId,
+        d.material_name as materialName, d.material_code as materialCode, d.material_spec as materialSpec
+        from bom a
+        left join bom_detail b on a.id = b.bom_id
+        left join packing_version c on c.material_id = b.packing_material_id and c.id = b.packing_version_id
+        left join material d on a.material_id = d.id
+        <where>
+            a.`status` in (1, 2)
+            and c.id = #{packingVersionId}
+            and a.deleted = 0 and b.deleted = 0 and c.deleted = 0 and d.deleted = 0
+        </where>
+
+    </select>
+</mapper>

@@ -40,4 +40,13 @@ public interface PackingVersionService extends IService<PackingVersionEntity> {
      * @param updateForm 包材版本更新表单
      */
     void updatePackingVersion(@Valid PackingVersionUpdateForm updateForm);
+
+    /**
+     * 验证包材版本是否可用
+     * @param packingMaterialId 包材物料id
+     * @param setNumber 套装号
+     * @param mainVersion 主版本号
+     * @param subVersion 子版本号
+     */
+    void validatePackingVersionAvailable(Long packingMaterialId, Integer setNumber, Integer mainVersion, Integer subVersion);
 }

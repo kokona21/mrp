@@ -1,5 +1,6 @@
 package com.sxg.mrp.web.material.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -61,12 +62,6 @@ public class PackingVersionResultVO implements Serializable {
     private Integer setNumber;
 
     /**
-     * 包材前缀版本号 批号，不管从哪里来，没有新增，一个物料对应多个。发生变更时，此批号不变
-     */
-    @Schema(description = "包材前缀版本号")
-    private String prefixVersion;
-
-    /**
      * 备注
      */
     @Schema(description = "备注")
@@ -79,10 +74,16 @@ public class PackingVersionResultVO implements Serializable {
     private Integer changeType;
 
     /**
-     * 变更原因 1:企业信息变更 后续待黄明昆补充
+     * 变更原因id
      */
-    @Schema(description = "变更原因 1:企业信息变更 后续待黄明昆补充")
-    private Integer changeReason;
+    @JsonIgnore
+    private Long changeReason;
+
+    /**
+     * 变更原因
+     */
+    @Schema(description = "变更原因")
+    private String changeReasonDesc;
 
     /**
      * 关联产成品个数

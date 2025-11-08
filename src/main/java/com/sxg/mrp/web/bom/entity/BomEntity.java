@@ -34,6 +34,12 @@ public class BomEntity extends BaseEntity {
     private Long materialId;
 
     /**
+     * 库存组织id
+     */
+    @TableField("storage_org_id")
+    private Long storageOrgId;
+
+    /**
      * 状态 0:待启用 1：启用 2：停用
      */
     @TableField("status")
