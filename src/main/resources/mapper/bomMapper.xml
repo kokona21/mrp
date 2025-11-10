@@ -4,7 +4,7 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sxg.mrp.web.bom.mapper.BomMapper">
     <select id="selectPackingVersionChangeBomPreviewDetails" resultType="com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO">
-        select a.id, a.material_id as materialId,
+        select a.id, a.storage_org_id as storageOrgId, a.material_id as materialId, a.status, a.main_version, a.sub_version, a.effective_date
         d.material_name as materialName, d.material_code as materialCode, d.material_spec as materialSpec
         from bom a
         left join bom_detail b on a.id = b.bom_id

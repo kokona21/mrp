@@ -1,9 +1,12 @@
 package com.sxg.mrp.web.bom.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.sxg.mrp.utils.CglibBeanUtils;
+import com.sxg.mrp.utils.StreamUtils;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.mapper.BomMapper;
 import com.sxg.mrp.web.bom.service.BomService;
+import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomChangeVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialStorageEntity;
@@ -46,8 +49,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
     @Override
     public PackingVersionChangeBomPreviewVO previewChange(Long packingVersionId, Integer changeType) {
         List<PackingVersionChangeBomPreviewDetailVO> detailList = this.baseMapper.selectPackingVersionChangeBomPreviewDetails(packingVersionId);
+        PackingVersionChangeBomPreviewVO result = new PackingVersionChangeBomPreviewVO();
         if (detailList == null || detailList.isEmpty()) {
-            return new PackingVersionChangeBomPreviewVO();
+            return result;
         }
         //查库存
         Set<Long> materialIdSet = new HashSet<>();
@@ -56,19 +60,35 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             materialIdSet.add(detail.getMaterialId());
             storageIdSet.add(detail.getStorageOrgId());
         });
+        Map<Long, Map<Long, List<PackingVersionChangeBomPreviewDetailVO>>> groupByStorageAndMaterialMap = detailList.stream().collect(Collectors.groupingBy(PackingVersionChangeBomPreviewDetailVO::getStorageOrgId, Collectors.groupingBy(PackingVersionChangeBomPreviewDetailVO::getMaterialId)));
         List<MaterialStorageEntity> storageEntityList = materialStorageService.getBatchStorageByOrgAndMaterialId(storageIdSet, materialIdSet);
         Map<Long, Map<Long, BigDecimal>> groupAndSumMap = storageEntityList.stream().collect(Collectors.groupingBy(MaterialStorageEntity::getStorageOrgId, Collectors.groupingBy(MaterialStorageEntity::getMaterialId, Collectors.reducing(BigDecimal.ZERO, MaterialStorageEntity::getStorageQuantity, BigDecimal::add))));
         //查库存组织
         List<StorageOrgEntity> storageOrgEntityList = storageOrgService.listByIds(storageIdSet);
         Map<Long, StorageOrgEntity> storageOrgIdMap = storageOrgEntityList.stream().collect(Collectors.toMap(StorageOrgEntity::getId, Function.identity(), (v1, v2) -> v2));
+        //按照库存组织+物料去重
+        List<PackingVersionChangeBomPreviewDetailVO> filteredDetailList = detailList.stream().filter(StreamUtils.distinctByProperties(e -> e.getStorageOrgId() + "-" + e.getMaterialId())).toList();
         //设置库存
-        detailList.forEach(detail -> {
+        filteredDetailList.forEach(detail -> {
             Long storageOrgId = detail.getStorageOrgId();
-            detail.setCurrentStock(groupAndSumMap.getOrDefault(storageOrgId, Map.of()).getOrDefault(detail.getMaterialId(), BigDecimal.ZERO));
+            Long materialId = detail.getMaterialId();
+            List<PackingVersionChangeBomPreviewDetailVO> currentOrgMaterialList = groupByStorageAndMaterialMap.getOrDefault(storageOrgId, Map.of()).get(materialId);
+            for (PackingVersionChangeBomPreviewDetailVO packingVersionChangeBomPreviewDetailVO : currentOrgMaterialList) {
+                PackingVersionChangeBomChangeVO bomChangeVO = CglibBeanUtils.copy(packingVersionChangeBomPreviewDetailVO, PackingVersionChangeBomChangeVO::new);
+                bomChangeVO.setId(packingVersionChangeBomPreviewDetailVO.getId());
+                bomChangeVO.setMainVersion(packingVersionChangeBomPreviewDetailVO.getMainVersion());
+                bomChangeVO.setSubVersion(packingVersionChangeBomPreviewDetailVO.getSubVersion());
+                bomChangeVO.setEffectiveDate(packingVersionChangeBomPreviewDetailVO.getEffectiveDate());
+            //    todo 明天继续
+            }
+            detail.setCurrentStock(groupAndSumMap.getOrDefault(storageOrgId, Map.of()).getOrDefault(materialId, BigDecimal.ZERO));
             detail.setStorageOrgName(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getName());
             detail.setStorageOrgCode(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getCode());
         });
-        //todo 周一继续
-        return null;
+        // 计算此包材版本涉及到的产品数和有效bOM数
+        result.setBomCount(((Long) detailList.stream().filter(StreamUtils.distinctByProperties(PackingVersionChangeBomPreviewDetailVO::getId)).count()).intValue());
+        result.setProductCount(materialIdSet.size());
+        result.setDetailList(filteredDetailList);
+        return result;
     }
 }

@@ -1,6 +1,7 @@
 package com.sxg.mrp.web.material.controller;
 
 import com.sxg.common.PageResult;
+import com.sxg.mrp.aop.annotation.OperateLock;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
 import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
@@ -50,6 +51,24 @@ public class MaterialController {
         materialService.syncFromGS();
         storageOrgService.syncFromGS();
         materialStorageService.syncFromWms();
+    }
+
+    @OperateLock(dataId = "#id", businessName = "HELLO_LOCK", stepName = "开始")
+    @GetMapping("/helloForLock/{id}")
+    public void helloForLock(@PathVariable("id") Long id) {
+        log.info("helloForLock start id: {}", id);
+    }
+
+    @OperateLock(dataId = "#id", businessName = "HELLO_LOCK", stepName = "中间")
+    @GetMapping("/helloForLockStep/{id}")
+    public void helloForLockStep(@PathVariable("id") Long id) {
+        log.info("helloForLockStep start id: {}", id);
+    }
+
+    @OperateLock(dataId = "#id", businessName = "HELLO_LOCK", finalStep = true, stepName = "结束")
+    @GetMapping("/helloForLockEnd/{id}")
+    public void helloForLockEnd(@PathVariable("id") Long id) {
+        log.info("helloForLockEnd end id: {}", id);
     }
 
     @GetMapping("/checkInvolveBomAndProduct/{packingMaterialId}")

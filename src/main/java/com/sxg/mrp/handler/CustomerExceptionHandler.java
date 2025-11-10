@@ -3,6 +3,7 @@ package com.sxg.mrp.handler;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotRoleException;
 import com.sxg.common.Result;
+import com.sxg.mrp.exception.OperateLockException;
 import com.sxg.springboot.handler.GlobalExceptionHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -34,5 +35,12 @@ public class CustomerExceptionHandler extends GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<?> handleMaxUploadSizeExceededException() {
         return Result.fail("上传文件需小于100M");
+    }
+
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ExceptionHandler(OperateLockException.class)
+    public Result<?> handleOperateLockException(OperateLockException e) {
+        log.error("operate lock exception", e);
+        return Result.fail(403, e.getMessage(), e.getLockInfo());
     }
 }

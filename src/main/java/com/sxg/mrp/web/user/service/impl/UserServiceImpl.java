@@ -44,6 +44,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         UserInfoVO userInfoVO = new UserInfoVO();
         userInfoVO.setId(userEntity.getId());
         userInfoVO.setUsername(userEntity.getUsername());
+        StpUtil.getSession().set("userInfo", userInfoVO);
         return userInfoVO;
     }
 
