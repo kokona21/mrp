@@ -18,10 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.time.LocalDate;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -69,18 +67,24 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         //按照库存组织+物料去重
         List<PackingVersionChangeBomPreviewDetailVO> filteredDetailList = detailList.stream().filter(StreamUtils.distinctByProperties(e -> e.getStorageOrgId() + "-" + e.getMaterialId())).toList();
         //设置库存
+        LocalDate now = LocalDate.now();
         filteredDetailList.forEach(detail -> {
             Long storageOrgId = detail.getStorageOrgId();
             Long materialId = detail.getMaterialId();
             List<PackingVersionChangeBomPreviewDetailVO> currentOrgMaterialList = groupByStorageAndMaterialMap.getOrDefault(storageOrgId, Map.of()).get(materialId);
+            List<PackingVersionChangeBomChangeVO> changeBomList = new ArrayList<>(currentOrgMaterialList.size());
             for (PackingVersionChangeBomPreviewDetailVO packingVersionChangeBomPreviewDetailVO : currentOrgMaterialList) {
                 PackingVersionChangeBomChangeVO bomChangeVO = CglibBeanUtils.copy(packingVersionChangeBomPreviewDetailVO, PackingVersionChangeBomChangeVO::new);
                 bomChangeVO.setId(packingVersionChangeBomPreviewDetailVO.getId());
                 bomChangeVO.setMainVersion(packingVersionChangeBomPreviewDetailVO.getMainVersion());
                 bomChangeVO.setSubVersion(packingVersionChangeBomPreviewDetailVO.getSubVersion());
                 bomChangeVO.setEffectiveDate(packingVersionChangeBomPreviewDetailVO.getEffectiveDate());
-            //    todo 明天继续
+                bomChangeVO.setNewMainVersion(packingVersionChangeBomPreviewDetailVO.getMainVersion() + 1);
+                bomChangeVO.setNewSubVersion(1);
+                bomChangeVO.setNewEffectiveDate(now);
+                changeBomList.add(bomChangeVO);
             }
+            detail.setChangeBomList(changeBomList);
             detail.setCurrentStock(groupAndSumMap.getOrDefault(storageOrgId, Map.of()).getOrDefault(materialId, BigDecimal.ZERO));
             detail.setStorageOrgName(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getName());
             detail.setStorageOrgCode(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getCode());

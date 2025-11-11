@@ -69,7 +69,6 @@ public class PackingVersionEntity extends BaseEntity {
     @TableField("from_version_id")
     private Long fromVersionId;
 
-
     /**
      * 备注
      */

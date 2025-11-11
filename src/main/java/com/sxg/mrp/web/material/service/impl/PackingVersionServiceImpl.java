@@ -10,15 +10,13 @@ import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.web.file.service.FileService;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
-import com.sxg.mrp.web.material.form.PackingMaterialForm;
-import com.sxg.mrp.web.material.form.PackingVersionAddForm;
-import com.sxg.mrp.web.material.form.PackingVersionQueryForm;
-import com.sxg.mrp.web.material.form.PackingVersionUpdateForm;
+import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.mapper.PackingVersionMapper;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.IdCountVO;
+import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -48,28 +46,37 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
     /**
-     * 包材版本变更
-     * @param packingMaterialForm 包材变更表单
+     * 包材版本变更预览
+     * @param packingVersionChangePreviewForm 包材变更表单
+     * @return 包材版本预览变更VO
      */
     @Override
-    @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void changePackingMaterialVersion(PackingMaterialForm packingMaterialForm) {
-        Long packingMaterialId = packingMaterialForm.getPackingMaterialId();
-        Integer changeType = packingMaterialForm.getChangeType();
-        List<Long> fileIds = packingMaterialForm.getFileIds();
-        PackingVersionEntity packingVersionEntity = this.getById(packingMaterialId);
+    public PackingVersionPreviewChangeVO previewPackingVersionChange(PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+        Long id = packingVersionChangePreviewForm.getPackingVersionId();
+        Integer changeType = packingVersionChangePreviewForm.getChangeType();
+        boolean validateCode = PackingChangeType.validateCode(changeType);
+        if (!validateCode) {
+            throw new CommonException("包材版本变更类型不合法，无法进行变更");
+        }
+        PackingVersionEntity packingVersionEntity = this.getById(id);
         if (packingVersionEntity == null) {
-            throw new CommonException("包材版本不存在，无法变更");
+            throw new CommonException("包材版本不存在，无法进行变更");
         }
-        if (!PackingChangeType.validateCode(changeType)) {
-            throw new CommonException("包材变更类型不合法");
+        // 变更规则：1套装号变更 将套装号 + 1，主版本号和子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
+        PackingVersionPreviewChangeVO previewChangeVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionPreviewChangeVO::new);
+        if (PackingChangeType.SET_CODE_CHANGE.getCode().equals(changeType)) {
+            previewChangeVO.setSetNumber(packingVersionEntity.getSetNumber() + 1);
+            previewChangeVO.setMainVersion(1);
+            previewChangeVO.setSubVersion(1);
         }
-        Map<Long, Boolean> fileExistsMap = fileService.checkFilesExistenceByIds(fileIds);
-        boolean anyMatch = fileIds.stream().anyMatch(fileId -> fileExistsMap.getOrDefault(fileId, false).equals(Boolean.FALSE));
-        if (anyMatch) {
-            throw new CommonException("文件不存在，无法变更包材版本");
+        if (PackingChangeType.MAIN_VERSION_CHANGE.getCode().equals(changeType)) {
+            previewChangeVO.setMainVersion(packingVersionEntity.getMainVersion() + 1);
+            previewChangeVO.setSubVersion(1);
         }
-    //    todo 未完待续
+        if (PackingChangeType.SUB_VERSION_CHANGE.getCode().equals(changeType)) {
+            previewChangeVO.setSubVersion(packingVersionEntity.getSubVersion() + 1);
+        }
+        return  previewChangeVO;
     }
 
     /**
@@ -166,5 +173,15 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (exists) {
             throw new CommonException("包材版本已存在，请更换版本后重试");
         }
+    }
+
+    /**
+     * 保存包材版本变更
+     * @param changeForm 包材版本变更表单
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void savePackingVersionChange(PackingVersionChangeForm changeForm) {
+
     }
 }

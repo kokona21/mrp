@@ -8,6 +8,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 包材版本变更引起BOM更新预览详情VO
@@ -98,4 +99,10 @@ public class PackingVersionChangeBomPreviewDetailVO implements Serializable {
      */
     @Schema(description = "当前库存")
     private BigDecimal currentStock;
+
+    /**
+     * 变更的BOM列表
+     */
+    @Schema(description = "变更的BOM列表")
+    private List<PackingVersionChangeBomChangeVO> changeBomList;
 }

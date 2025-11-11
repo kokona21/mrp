@@ -3,10 +3,8 @@ package com.sxg.mrp.web.material.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
-import com.sxg.mrp.web.material.form.PackingMaterialForm;
-import com.sxg.mrp.web.material.form.PackingVersionAddForm;
-import com.sxg.mrp.web.material.form.PackingVersionQueryForm;
-import com.sxg.mrp.web.material.form.PackingVersionUpdateForm;
+import com.sxg.mrp.web.material.form.*;
+import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import jakarta.validation.Valid;
 
@@ -17,10 +15,11 @@ import jakarta.validation.Valid;
 public interface PackingVersionService extends IService<PackingVersionEntity> {
 
     /**
-     * 包材版本变更
-     * @param packingMaterialForm 包材变更表单
+     * 包材版本变更预览
+     * @param packingVersionChangePreviewForm 包材变更表单
+     * @return 包材版本预览变更VO
      */
-    void changePackingMaterialVersion(@Valid PackingMaterialForm packingMaterialForm);
+    PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm);
 
     /**
      * 分页获取包材列表
@@ -49,4 +48,10 @@ public interface PackingVersionService extends IService<PackingVersionEntity> {
      * @param subVersion 子版本号
      */
     void validatePackingVersionAvailable(Long packingMaterialId, Integer setNumber, Integer mainVersion, Integer subVersion);
+
+    /**
+     * 保存包材版本变更
+     * @param changeForm 包材版本变更表单
+     */
+    void savePackingVersionChange(@Valid PackingVersionChangeForm changeForm);
 }

@@ -2,13 +2,12 @@ package com.sxg.mrp.web.material.controller;
 
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
-import com.sxg.mrp.web.material.form.PackingMaterialForm;
-import com.sxg.mrp.web.material.form.PackingVersionAddForm;
-import com.sxg.mrp.web.material.form.PackingVersionQueryForm;
-import com.sxg.mrp.web.material.form.PackingVersionUpdateForm;
+import com.sxg.mrp.aop.annotation.OperateLock;
+import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.PackingVersionChangeReasonVO;
+import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -35,10 +34,11 @@ public class PackingVersionController {
     @Resource
     private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
-    @Operation(summary = "包材版本变更")
-    @PostMapping("/changePackingMaterial")
-    public void changePackingMaterial(@Valid @RequestBody PackingMaterialForm packingMaterialForm) {
-        packingVersionService.changePackingMaterialVersion(packingMaterialForm);
+    @Operation(summary = "预览包材版本变更")
+    @GetMapping("/previewPackingVersionChange")
+    @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更")
+    public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid @ParameterObject PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+        return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
     }
 
     @GetMapping("/getPackingVersionByPage")
@@ -78,6 +78,13 @@ public class PackingVersionController {
             throw new CommonException("参数不能为空");
         }
         packingVersionService.validatePackingVersionAvailable(packingMaterialId, setNumber, mainVersion, subVersion);
+    }
+
+    @PostMapping("/savePackingVersionChange")
+    @Operation(summary = "保存包材版本变更", description = "保存包材版本变更")
+    @OperateLock(dataId = "#changeForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "保存包材版本变更", finalStep = true)
+    public void savePackingVersionChange(@Valid @RequestBody PackingVersionChangeForm changeForm) {
+        packingVersionService.savePackingVersionChange(changeForm);
     }
 
 

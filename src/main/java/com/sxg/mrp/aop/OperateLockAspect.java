@@ -48,9 +48,9 @@ public class OperateLockAspect {
             username = ((UserInfoVO) StpUtil.getSession().get("userInfo")).getUsername();
         }
         String prefix = "operate:lock:" + (StringUtils.isBlank(lock.businessName()) ? "common" : lock.businessName());
-        String key = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId());
-        String lockKey = prefix + ":" + key;
-        boolean locked = operateLockHelper.acquireLock(lockKey, loginId, key, lock.stepName(), username);
+        String dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId());
+        String lockKey = prefix + ":" + dateId;
+        boolean locked = operateLockHelper.acquireLock(lockKey, loginId, dateId, lock.stepName(), username);
         if (!locked) {
             Map<Object, Object> lockDetail = operateLockHelper.getLockDetail(lockKey);
             String ownerName = lockDetail.get("ownerName").toString();
