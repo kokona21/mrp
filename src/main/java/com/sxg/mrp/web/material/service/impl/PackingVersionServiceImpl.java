@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.utils.CglibBeanUtils;
-import com.sxg.mrp.web.file.service.FileService;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
@@ -16,6 +15,7 @@ import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.IdCountVO;
+import com.sxg.mrp.web.material.vo.PackingVersionDetailVO;
 import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import jakarta.annotation.Resource;
@@ -35,9 +35,6 @@ import java.util.Map;
 @Slf4j
 @Service
 public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper, PackingVersionEntity> implements PackingVersionService {
-
-    @Resource
-    private FileService fileService;
 
     @Resource
     private PackingVersionFileService packingVersionFileService;
@@ -116,19 +113,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void addPackingVersion(PackingVersionAddForm addForm) {
-        List<Long> fileIds = addForm.getFileIds();
-        boolean haveFile = fileIds != null && !fileIds.isEmpty();
-        if (haveFile) {
-            Map<Long, Boolean> fileExistsMap = fileService.checkFilesExistenceByIds(fileIds);
-            boolean anyMatch = fileIds.stream().anyMatch(fileId -> fileExistsMap.getOrDefault(fileId, false).equals(Boolean.FALSE));
-            if (anyMatch) {
-                throw new CommonException("文件不存在，无法新增包材版本");
-            }
-        }
         PackingVersionEntity versionEntity = CglibBeanUtils.copy(addForm, PackingVersionEntity::new);
         this.save(versionEntity);
-        if (haveFile) {
-            packingVersionFileService.savePackingVersionFiles(versionEntity.getId(), fileIds);
+        Long fileSessionId = addForm.getFileSessionId();
+        if (fileSessionId != null) {
+            packingVersionFileService.savePackingVersionFile(versionEntity.getId(), fileSessionId);
         }
     }
 
@@ -182,6 +171,18 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void savePackingVersionChange(PackingVersionChangeForm changeForm) {
+        //todo 逻辑待确认
+    }
 
+    @Override
+    public PackingVersionDetailVO getPackingVersionDetail(Long packingVersionId) {
+        PackingVersionEntity packingVersionEntity = this.getById(packingVersionId);
+        if (packingVersionEntity == null) {
+            throw new CommonException("包材版本不存在");
+        }
+        List<Long> fileIds = packingVersionFileService.getFileIdsByPackingVersionId(packingVersionId);
+        PackingVersionDetailVO detailVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionDetailVO::new);
+        detailVO.setFileIds(fileIds);
+        return detailVO;
     }
 }

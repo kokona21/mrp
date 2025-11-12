@@ -14,7 +14,14 @@ public interface PackingVersionFileService extends IService<PackingVersionFileEn
     /**
      * 保存包材版本文件关联关系
      * @param packingVersionId 包材版本id
-     * @param fileIds 文件id列表
+     * @param fileSessionId 文件上传会话id
      */
-    void savePackingVersionFiles(Long packingVersionId, List<Long> fileIds);
+    void savePackingVersionFile(Long packingVersionId, Long fileSessionId);
+
+    /**
+     * 根据包材版本ID获取文件ID列表
+     * @param packingVersionId 包材版本ID
+     * @return 文件ID列表
+     */
+    List<Long> getFileIdsByPackingVersionId(Long packingVersionId);
 }

@@ -36,7 +36,4 @@ public class PackingVersionChangePreviewForm implements Serializable {
     @Max(value = 3, message = "变更类型不合法")
     private Integer changeType;
 
-
-
-
 }

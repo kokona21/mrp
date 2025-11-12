@@ -1,16 +1,21 @@
 package com.sxg.mrp.web.bom.controller;
 
+import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.aop.annotation.OperateLock;
+import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.service.BomDetailService;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.BomDetailVO;
+import com.sxg.mrp.web.bom.vo.BomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -47,6 +52,12 @@ public class BomController {
     @Operation(summary = "获取bom详情", description = "获取bom详情")
     public List<BomDetailVO> getBomDetail(@PathVariable("bomId") @Schema(description = "bom主键id") Long bomId) {
         return bomDetailService.getBomDetail(bomId);
+    }
+
+    @GetMapping("/queryBomByPage")
+    @Operation(summary = "分页查询BOM列表", description = "分页查询BOM列表")
+    public PageResult<BomVO> queryBomByPage(@Valid @ParameterObject BomQueryForm queryForm) {
+        return bomService.queryBomByPage(queryForm);
     }
 
 }

@@ -14,9 +14,9 @@ import java.io.Serial;
  * @date: 2025/11/11 17:13
  */
 @Data
-@TableName("file_upload_temp")
+@TableName("file_temp")
 @EqualsAndHashCode(callSuper = true)
-public class FileUploadTempEntity extends BaseEntity {
+public class FileTempEntity extends BaseEntity {
 
     @Serial
     private static final long serialVersionUID = 6072149415895354684L;

@@ -7,6 +7,7 @@ import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.PackingVersionChangeReasonVO;
+import com.sxg.mrp.web.material.vo.PackingVersionDetailVO;
 import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -85,6 +86,12 @@ public class PackingVersionController {
     @OperateLock(dataId = "#changeForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "保存包材版本变更", finalStep = true)
     public void savePackingVersionChange(@Valid @RequestBody PackingVersionChangeForm changeForm) {
         packingVersionService.savePackingVersionChange(changeForm);
+    }
+
+    @GetMapping("/getPackingVersionDetail/{packingVersionId}")
+    @Operation(summary = "获取包材版本详情", description = "获取包材版本详情")
+    public PackingVersionDetailVO getPackingVersionDetail(@PathVariable("packingVersionId") @Schema(description = "包材版本ID") Long packingVersionId) {
+        return packingVersionService.getPackingVersionDetail(packingVersionId);
     }
 
 

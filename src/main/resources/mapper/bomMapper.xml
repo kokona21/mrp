@@ -4,7 +4,7 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sxg.mrp.web.bom.mapper.BomMapper">
     <select id="selectPackingVersionChangeBomPreviewDetails" resultType="com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO">
-        select a.id, a.storage_org_id as storageOrgId, a.material_id as materialId, a.status, a.main_version, a.sub_version, a.effective_date
+        select a.id, a.storage_org_id as storageOrgId, a.material_id as materialId, a.status, a.main_version, a.sub_version, a.effective_date,
         d.material_name as materialName, d.material_code as materialCode, d.material_spec as materialSpec
         from bom a
         left join bom_detail b on a.id = b.bom_id
@@ -15,6 +15,35 @@
             and c.id = #{packingVersionId}
             and a.deleted = 0 and b.deleted = 0 and c.deleted = 0 and d.deleted = 0
         </where>
+    </select>
 
+    <select id="selectBomByPage" resultType="com.sxg.mrp.web.bom.vo.BomVO">
+        select a.id as materialId, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec,
+        b.`name`,
+        c.id as id, c.status, c.main_version as mainVersion, c.sub_version as subVersion, c.editor, c.updated, c.creator, c.created
+        from material a
+        left join material_type b on a.material_type = b.id and b.`code` like '06%'
+        inner join (
+        select id, material_id, main_version, sub_version, editor, updated, creator, created, status, deleted, row_number() over (partition by material_id order by created desc) as rn  from bom
+        ) c on c.material_id = a.id
+        <where>
+            c.rn = 1
+            <if test="queryForm.mainVersion != null and queryForm.mainVersion != ''">
+                and c.main_version = #{queryForm.mainVersion}
+            </if>
+            <if test="queryForm.subVersion != null and queryForm.subVersion != ''">
+                and c.sub_version = #{queryForm.subVersion}
+            </if>
+            <if test="queryForm.materialId != null and queryForm.materialId != ''">
+                and a.id = #{queryForm.materialId}
+            </if>
+            <if test="queryForm.updateTimeStart != null and queryForm.updateTimeStart != ''">
+                and c.updated &gt;= #{queryForm.updateTimeStart}
+            </if>
+            <if test="queryForm.updateTimeEnd != null and queryForm.updateTimeEnd != ''">
+                and c.updated &lt;= #{queryForm.updateTimeEnd}
+            </if>
+            and a.deleted = 0 and b.deleted = 0 and c.deleted = 0
+        </where>
     </select>
 </mapper>

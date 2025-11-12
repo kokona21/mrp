@@ -1,13 +1,15 @@
 package com.sxg.mrp.web.user.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.mrp.web.user.UserInfoVO;
+import com.sxg.mrp.web.user.entity.UserEntity;
 import jakarta.validation.constraints.NotBlank;
 
 /**
  * @author: jisai
  * @date: 2025/11/6 9:06
  */
-public interface UserService {
+public interface UserService extends IService<UserEntity> {
 
     /**
      * 登录

@@ -55,4 +55,10 @@ public class PackingVersionChangeForm implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    /**
+     * 文件上传会话id
+     */
+    @Schema(description = "文件上传会话id")
+    private Long fileSessionId;
+
 }

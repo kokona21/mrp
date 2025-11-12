@@ -10,7 +10,6 @@ import org.hibernate.validator.constraints.Length;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.List;
 
 /**
  * @author: jisai
@@ -58,8 +57,8 @@ public class PackingVersionAddForm implements Serializable {
     @Length(max = 60, message = "备注长度不能超过60个字符")
     private String remark;
 
-    @Schema(description = "文件id列表")
-    private List<Long> fileIds;
+    @Schema(description = "文件上传会话id")
+    private Long fileSessionId;
 
 }
 

@@ -14,9 +14,9 @@ import java.io.Serial;
  * @date: 2025/11/11 17:16
  */
 @Data
-@TableName("file_upload_session")
+@TableName("file_session")
 @EqualsAndHashCode(callSuper = true)
-public class FileUploadSessionEntity extends BaseEntity {
+public class FileSessionEntity extends BaseEntity {
 
     @Serial
     private static final long serialVersionUID = 1963638211299447612L;
@@ -30,11 +30,11 @@ public class FileUploadSessionEntity extends BaseEntity {
     /**
      * 已上传文件数
      */
-    @TableField("uploaded_files")
-    private Integer uploadedFiles;
+    @TableField("uploaded_count")
+    private Integer uploadedCount;
 
     /**
-     * 状态 0:进行中 1:完成
+     * 状态 0:进行中 1:完成 2:已使用（标记该session已废弃,不能继续上传文件）
      */
     @TableField("status")
     private Integer status;

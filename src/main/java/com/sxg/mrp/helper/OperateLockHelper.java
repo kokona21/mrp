@@ -19,10 +19,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class OperateLockHelper {
 
-
     private final StringRedisTemplate stringRedisTemplate;
 
-    private static final Long LOCK_TTL_SECONDS = Duration.ofMinutes(5).getSeconds();
+    private static final Long LOCK_TTL_SECONDS = Duration.ofMinutes(20).getSeconds();
 
     /**
      * -- KEYS[1]: 锁key
