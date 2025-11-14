@@ -62,4 +62,18 @@ public class PackingVersionFileServiceImpl extends ServiceImpl<PackingVersionFil
         List<PackingVersionFileEntity> packingVersionFileEntities = this.list(queryWrapper);
         return packingVersionFileEntities.stream().map(PackingVersionFileEntity::getFileId).toList();
     }
+
+    /**
+     * 删除包材版本文件关联关系
+     * @param packingVersionId 包材版本id
+     * @param fileId 文件id
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void deletePackingVersionFile(Long packingVersionId, Long fileId) {
+        LambdaQueryWrapper<PackingVersionFileEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionFileEntity.class);
+        queryWrapper.eq(PackingVersionFileEntity::getPackingVersionId, packingVersionId);
+        queryWrapper.eq(PackingVersionFileEntity::getFileId, fileId);
+        this.remove(queryWrapper);
+    }
 }

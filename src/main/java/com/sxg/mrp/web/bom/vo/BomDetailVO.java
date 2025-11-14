@@ -6,6 +6,7 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * @author: jisai
@@ -53,4 +54,10 @@ public class BomDetailVO implements Serializable {
      */
     @Schema(description = "包材子版本号")
     private Integer subVersion;
+
+    /**
+     * 生效日期(当天的00:00:00生效)
+     */
+    @Schema(description = "生效日期")
+    private LocalDate effectiveDate;
 }

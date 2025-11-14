@@ -37,7 +37,7 @@ public class PackingVersionController {
 
     @Operation(summary = "预览包材版本变更")
     @GetMapping("/previewPackingVersionChange")
-    @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更")
+    @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更", startStep = true)
     public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid @ParameterObject PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
         return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
     }
@@ -92,6 +92,15 @@ public class PackingVersionController {
     @Operation(summary = "获取包材版本详情", description = "获取包材版本详情")
     public PackingVersionDetailVO getPackingVersionDetail(@PathVariable("packingVersionId") @Schema(description = "包材版本ID") Long packingVersionId) {
         return packingVersionService.getPackingVersionDetail(packingVersionId);
+    }
+
+    @PostMapping("/deletePackingVersionFile/{packingVersionId}/{fileId}")
+    @Operation(summary = "删除包材版本文件", description = "删除包材版本文件")
+    public void deletePackingVersionFile(@PathVariable("packingVersionId") @Schema(description = "包材版本id") Long packingVersionId, @PathVariable("fileId") @Schema(description = "文件id") Long fileId) {
+        if (packingVersionId == null || fileId == null) {
+            throw new CommonException("参数不能为空");
+        }
+        packingVersionService.deletePackingVersionFile(packingVersionId, fileId);
     }
 
 

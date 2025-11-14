@@ -17,11 +17,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
 
 /**
  * @author: jisai
@@ -50,21 +46,21 @@ public class OperateLockAspect {
         String prefix = "operate:lock:" + (StringUtils.isBlank(lock.businessName()) ? "common" : lock.businessName());
         String dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId());
         String lockKey = prefix + ":" + dateId;
-        boolean locked = operateLockHelper.acquireLock(lockKey, loginId, dateId, lock.stepName(), username);
+        boolean startStep = lock.startStep();
+        boolean locked;
+        if (startStep) {
+            locked = operateLockHelper.acquireLock(lockKey, loginId, dateId, lock.stepName(), username);
+        } else {
+            locked = operateLockHelper.stepLock(lockKey, loginId, dateId, username);
+        }
         if (!locked) {
-            Map<Object, Object> lockDetail = operateLockHelper.getLockDetail(lockKey);
-            String ownerName = lockDetail.get("ownerName").toString();
-            OperateLockVO operateLockVO = new OperateLockVO();
-            operateLockVO.setOwner(ownerName);
-            operateLockVO.setStep(lockDetail.get("step").toString());
-            long startTimestamp = Long.parseLong(lockDetail.get("startAt").toString());
-            long lastOperateTimestamp = Long.parseLong(lockDetail.get("lastTouchAt").toString());
-            long expireTimestamp = Long.parseLong(lockDetail.get("expireAt").toString());
-            LocalDateTime startOperateTime = LocalDateTime.ofInstant(Instant.ofEpochSecond(startTimestamp), ZoneId.systemDefault());
-            operateLockVO.setStartTime(startOperateTime);
-            operateLockVO.setLastOperateTime(LocalDateTime.ofInstant(Instant.ofEpochSecond(lastOperateTimestamp), ZoneId.systemDefault()));
-            operateLockVO.setExpireTime(LocalDateTime.ofInstant(Instant.ofEpochSecond(expireTimestamp), ZoneId.systemDefault()));
-            throw new OperateLockException("当前数据已被" + ownerName + "在" + DATE_TIME_FORMATTER.format(startOperateTime) + "操作锁定!", operateLockVO);
+            OperateLockVO operateLockVO = operateLockHelper.getLockDetail(lockKey);
+            if (operateLockVO != null) {
+                throw new OperateLockException("当前数据已被" + operateLockVO.getOwner() + "在" + DATE_TIME_FORMATTER.format(operateLockVO.getStartTime()) + "操作锁定!", operateLockVO);
+            }
+            if (!startStep) {
+                throw new OperateLockException("当前操作已超时或被管理员释放，请重新开始操作", null);
+            }
         }
         try {
             return joinPoint.proceed();

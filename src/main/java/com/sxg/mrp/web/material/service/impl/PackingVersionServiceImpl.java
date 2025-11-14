@@ -138,8 +138,15 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
             updateEntity.setRemark(remark);
             update = true;
         }
+        if (!StringUtils.equals(packingVersionEntity.getChangeDescription(), updateEntity.getChangeDescription())) {
+            updateEntity.setChangeDescription(updateForm.getChangeDescription());
+            update = true;
+        }
         if (update) {
             this.updateById(updateEntity);
+        }
+        if (updateForm.getFileSessionId() != null) {
+            packingVersionFileService.savePackingVersionFile(id, updateForm.getFileSessionId());
         }
     }
 
@@ -184,5 +191,20 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         PackingVersionDetailVO detailVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionDetailVO::new);
         detailVO.setFileIds(fileIds);
         return detailVO;
+    }
+
+    /**
+     * 删除包材版本文件
+     * @param packingVersionId 包材版本id
+     * @param fileId 文件id
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void deletePackingVersionFile(Long packingVersionId, Long fileId) {
+        boolean exists = this.lambdaQuery().eq(PackingVersionEntity::getId, packingVersionId).exists();
+        if (!exists) {
+            throw new CommonException("包材版本不存在，无法删除文件");
+        }
+        packingVersionFileService.deletePackingVersionFile(packingVersionId, fileId);
     }
 }

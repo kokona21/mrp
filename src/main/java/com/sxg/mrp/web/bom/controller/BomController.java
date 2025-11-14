@@ -8,6 +8,7 @@ import com.sxg.mrp.web.bom.service.BomDetailService;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.BomDetailVO;
 import com.sxg.mrp.web.bom.vo.BomVO;
+import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,6 +59,12 @@ public class BomController {
     @Operation(summary = "分页查询BOM列表", description = "分页查询BOM列表")
     public PageResult<BomVO> queryBomByPage(@Valid @ParameterObject BomQueryForm queryForm) {
         return bomService.queryBomByPage(queryForm);
+    }
+
+    @GetMapping("/getHistoryBom/{bomId}")
+    @Operation(summary = "获取历史版本BOM", description = "获取历史版本BOM")
+    public List<HistoryBomVO> getHistoryBom(@PathVariable("bomId") @Schema(description = "bomId") Long bomId) {
+        return bomService.getHistoryBom(bomId);
     }
 
 }

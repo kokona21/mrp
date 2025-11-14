@@ -62,4 +62,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity> {
      * @return 包材版本详情VO
      */
     PackingVersionDetailVO getPackingVersionDetail(Long packingVersionId);
+
+    /**
+     * 删除包材版本文件
+     * @param packingVersionId 包材版本id
+     * @param fileId 文件id
+     */
+    void deletePackingVersionFile(Long packingVersionId, Long fileId);
 }

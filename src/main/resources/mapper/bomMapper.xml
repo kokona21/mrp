@@ -46,4 +46,15 @@
             and a.deleted = 0 and b.deleted = 0 and c.deleted = 0
         </where>
     </select>
+
+    <select id="selectHistoryBomByMaterialAndCreated" resultType="com.sxg.mrp.web.bom.vo.HistoryBomVO">
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.effective_date as effectiveDate,
+        b.material_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec
+        from bom a left join material b on a.material_id = b.id
+        <where>
+            a.material_id = #{materialId}
+            and a.created &lt; #{created}
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
 </mapper>

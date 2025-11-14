@@ -5,8 +5,11 @@ import com.sxg.common.PageResult;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.vo.BomVO;
+import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
 import jakarta.validation.Valid;
+
+import java.util.List;
 
 /**
  * @author: jisai
@@ -28,4 +31,11 @@ public interface BomService extends IService<BomEntity> {
      * @return BOM列表分页结果
      */
     PageResult<BomVO> queryBomByPage(@Valid BomQueryForm queryForm);
+
+    /**
+     * 获取历史BOM列表
+     * @param bomId BOM主键id
+     * @return 历史BOM列表
+     */
+    List<HistoryBomVO> getHistoryBom(Long bomId);
 }

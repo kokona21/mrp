@@ -3,7 +3,6 @@ package com.sxg.mrp.web.material.form;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
@@ -49,13 +48,12 @@ public class PackingVersionAddForm implements Serializable {
     @Max(value = 65535, message = "套装号不能超过65535")
     private Integer setNumber;
 
-    @Schema(description = "包材前缀版本号 批号")
-    @NotBlank(message = "包材前缀版本号不能为空")
-    private String prefixVersion;
-
     @Schema(description = "备注")
     @Length(max = 60, message = "备注长度不能超过60个字符")
     private String remark;
+
+    @Schema(description = "变更描述")
+    private String changeDescription;
 
     @Schema(description = "文件上传会话id")
     private Long fileSessionId;

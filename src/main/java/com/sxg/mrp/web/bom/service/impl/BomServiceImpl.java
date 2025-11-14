@@ -5,16 +5,14 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
+import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.utils.StreamUtils;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.mapper.BomMapper;
 import com.sxg.mrp.web.bom.service.BomService;
-import com.sxg.mrp.web.bom.vo.BomVO;
-import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomChangeVO;
-import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
-import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
+import com.sxg.mrp.web.bom.vo.*;
 import com.sxg.mrp.web.material.entity.MaterialStorageEntity;
 import com.sxg.mrp.web.material.entity.StorageOrgEntity;
 import com.sxg.mrp.web.material.service.MaterialStorageService;
@@ -123,7 +121,7 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             return PageResult.buildPage(pageIndex, pageSize, 0L, 0L, Collections.emptyList());
         }
         Set<Long> materialIdSet = new HashSet<>(bomVOList.size());
-        Set<Long> userIdSet = new HashSet<>();
+        Set<Long> userIdSet = new HashSet<>(bomVOList.size());
         for (BomVO bomVO : bomVOList) {
             materialIdSet.add(bomVO.getMaterialId());
             userIdSet.add(bomVO.getCreator());
@@ -142,5 +140,21 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             bomVO.setEditorName(userIdNameMap.get(bomVO.getEditor()));
         }
         return PageResult.buildPage(pageIndex, pageSize, bomVOPage.getTotal(), bomVOPage.getPages(), bomVOList);
+    }
+
+    /**
+     * 获取历史BOM列表
+     * @param bomId BOM主键id
+     * @return 历史BOM列表
+     */
+    @Override
+    public List<HistoryBomVO> getHistoryBom(Long bomId) {
+        BomEntity bomEntity = this.getById(bomId);
+        if (bomEntity == null) {
+            throw new CommonException("当前bom不存在");
+        }
+        Long materialId = bomEntity.getMaterialId();
+        LocalDateTime created = bomEntity.getCreated();
+        return this.baseMapper.selectHistoryBomByMaterialAndCreated(materialId, created);
     }
 }

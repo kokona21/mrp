@@ -5,11 +5,9 @@
 <mapper namespace="com.sxg.mrp.web.material.mapper.PackingVersionMapper">
 
     <select id="selectPackingVersionByPage" resultType="com.sxg.mrp.web.material.vo.PackingVersionResultVO">
-        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.remark,
-        b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec,
-        c.change_type as changeType, c.change_reason as changeReason
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.remark, a.change_type as changeType, a.change_reason as changeReason,
+        b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec
         from packing_version a left join material b on a.material_id = b.id
-        left join packing_version_change c on a.id = c.after_packing_material_id
         left join bom_detail d on a.material_id = d.packing_material_id and a.id = d.packing_version_id
         left join bom e on d.bom_id = e.id
         <where>
@@ -22,9 +20,9 @@
             <if test="productId != null and productId != ''">
                 and e.material_id = #{productId}
             </if>
-            and a.deleted = 0 and b.deleted = 0 and c.deleted = 0 and d.deleted = 0 and e.deleted = 0
+            and a.deleted = 0 and b.deleted = 0 and d.deleted = 0 and e.deleted = 0
         </where>
-        group by a.id, a.main_version, a.sub_version, a.set_number, a.remark, b.material_code, b.material_name, b.material_spec, c.change_type, c.change_reason
+        group by a.id, a.main_version, a.sub_version, a.set_number, a.remark, a.change_type, a.change_reason, b.material_code, b.material_name, b.material_spec
     </select>
 
     <select id="countProductReferenceTimes" resultType="com.sxg.mrp.web.material.vo.IdCountVO">

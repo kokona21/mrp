@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.vo.BomVO;
+import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,4 +26,12 @@ public interface BomMapper extends BaseMapper<BomEntity> {
     List<PackingVersionChangeBomPreviewDetailVO> selectPackingVersionChangeBomPreviewDetails(@Param("packingVersionId") Long packingVersionId);
 
     List<BomVO> selectBomByPage(Page<BomVO> page, @Param("queryForm") BomQueryForm queryForm);
+
+    /**
+     * 根据物料id和创建时间查询历史BOM
+     * @param materialId 物料id（产成品）
+     * @param created 创建时间
+     * @return 历史BOM列表
+     */
+    List<HistoryBomVO> selectHistoryBomByMaterialAndCreated(@Param("materialId") Long materialId, @Param("created") LocalDateTime created);
 }
