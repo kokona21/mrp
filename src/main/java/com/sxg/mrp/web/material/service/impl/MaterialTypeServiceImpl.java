@@ -264,5 +264,24 @@ public class MaterialTypeServiceImpl extends ServiceImpl<MaterialTypeMapper, Mat
         return roots;
     }
 
+    @Override
+    public String getMaterialTypeCodeById(Long id) {
+        LambdaQueryWrapper<MaterialTypeEntity> queryWrapper = Wrappers.lambdaQuery(MaterialTypeEntity.class);
+        queryWrapper.select(MaterialTypeEntity::getCode);
+        queryWrapper.eq(MaterialTypeEntity::getId, id);
+        MaterialTypeEntity materialTypeEntity = this.getOne(queryWrapper, false);
+        if (materialTypeEntity != null) {
+            return materialTypeEntity.getCode();
+        }
+        return "";
+    }
 
+    @Override
+    public List<String> getMaterialTypeCodeByIds(List<Long> ids) {
+        LambdaQueryWrapper<MaterialTypeEntity> queryWrapper = Wrappers.lambdaQuery(MaterialTypeEntity.class);
+        queryWrapper.select(MaterialTypeEntity::getCode);
+        queryWrapper.in(MaterialTypeEntity::getId, ids);
+        List<MaterialTypeEntity> materialTypeEntities = this.list(queryWrapper);
+        return materialTypeEntities.stream().map(MaterialTypeEntity::getCode).toList();
+    }
 }

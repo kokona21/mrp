@@ -35,4 +35,18 @@ public interface MaterialTypeService extends IService<MaterialTypeEntity> {
      * @return 物料类别视图对象列表
      */
     List<MaterialTypeVO> getMaterialType(@Valid MaterialTypeQueryForm materialTypeQueryForm, String basicTypeCode);
+
+    /**
+     * 根据id获取物料类别编码
+     * @param id 物料类别id
+     * @return 物料类别编码
+     */
+    String getMaterialTypeCodeById(Long id);
+
+    /**
+     * 根据ids获取物料类别编码
+     * @param ids 物料类别ids
+     * @return 物料类别编码
+     */
+    List<String> getMaterialTypeCodeByIds(List<Long> ids);
 }

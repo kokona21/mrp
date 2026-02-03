@@ -1,0 +1,49 @@
+package com.sxg.mrp.web.kit.service.impl;
+
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.web.file.service.FileSessionService;
+import com.sxg.mrp.web.file.service.FileTempService;
+import com.sxg.mrp.web.kit.entity.KitFileEntity;
+import com.sxg.mrp.web.kit.mapper.KitFileMapper;
+import com.sxg.mrp.web.kit.service.KitFileService;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * @author: jisai
+ * @date: 2026/2/3 13:44
+ */
+@Slf4j
+@Service
+public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity> implements KitFileService {
+
+    @Resource
+    private FileTempService fileTempService;
+
+    @Resource
+    private FileSessionService fileSessionService;
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void saveKitFile(Long kitId, Long fileSessionId) {
+        List<Long> fileIds = fileTempService.listFileIdsBySessionId(fileSessionId);
+        if (fileIds == null || fileIds.isEmpty()) {
+            return;
+        }
+        List<KitFileEntity> kitFileEntityList = new ArrayList<>(fileIds.size());
+        for (Long fileId : fileIds) {
+            KitFileEntity kitFileEntity = new KitFileEntity();
+            kitFileEntity.setKitId(kitId);
+            kitFileEntity.setFileId(fileId);
+            kitFileEntityList.add(kitFileEntity);
+        }
+        this.saveBatch(kitFileEntityList);
+        fileSessionService.completeFileSession(fileSessionId);
+    }
+}

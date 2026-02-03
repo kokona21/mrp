@@ -85,6 +85,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     public PageResult<PackingVersionResultVO> getPackingVersionByPage(PackingVersionQueryForm queryForm) {
         Page<PackingVersionResultVO> page = new Page<>(queryForm.getPageIndex(), queryForm.getPageSize());
         List<PackingVersionResultVO> result = this.baseMapper.selectPackingVersionByPage(page, queryForm.getMaterialCode(), queryForm.getMaterialName(), queryForm.getProductId());
+        if (result == null || result.isEmpty()) {
+            return PageResult.buildPage(queryForm.getPageIndex(), queryForm.getPageSize(), 0, 0, new ArrayList<>());
+        }
         //关联产成品个数查询
         List<Long> packingVersionIds = new ArrayList<>(result.size());
         List<Long> changeIds = new ArrayList<>(result.size());
@@ -98,7 +101,6 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         List<IdCountVO> idCountVOList = this.baseMapper.countProductReferenceTimes(packingVersionIds);
         Map<Long, Long> idCountMap = idCountVOList.stream().collect(java.util.stream.Collectors.toMap(IdCountVO::getId, IdCountVO::getTimes));
         //查询关联文件
-
         for (PackingVersionResultVO packingVersionResultVO : result) {
             packingVersionResultVO.setUnionProductNumber(idCountMap.get(packingVersionResultVO.getId()));
             packingVersionResultVO.setChangeReasonDesc(changeReasonMap.get(packingVersionResultVO.getChangeReason()));

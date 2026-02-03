@@ -14,6 +14,7 @@ import com.sxg.mrp.vo.GsMaterialVO;
 import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
+import com.sxg.mrp.web.material.enums.MaterialBaseTypeCode;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
@@ -294,5 +295,32 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
         List<MaterialSimpleVO> pageResult = this.baseMapper.selectSimpleMaterialProduct(page, keyword, baseTypeCode);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
+    }
+
+    @Override
+    public boolean isProduction(Long materialId) {
+        LambdaQueryWrapper<MaterialEntity> queryWrapper = Wrappers.lambdaQuery(MaterialEntity.class);
+        queryWrapper.select(MaterialEntity::getMaterialType);
+        queryWrapper.eq(MaterialEntity::getId, materialId);
+        MaterialEntity materialEntity = this.getOne(queryWrapper, false);
+        if (materialEntity != null && materialEntity.getMaterialType() != null) {
+            String materialTypeCOde = materialTypeService.getMaterialTypeCodeById(materialEntity.getMaterialType());
+            return StringUtils.startsWith(materialTypeCOde, MaterialBaseTypeCode.PRODUCTION.getCode());
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isAllPacking(List<Long> materialIds) {
+        if (materialIds == null || materialIds.isEmpty()) {
+            return false;
+        }
+        LambdaQueryWrapper<MaterialEntity> queryWrapper = Wrappers.lambdaQuery(MaterialEntity.class);
+        queryWrapper.select(MaterialEntity::getMaterialType);
+        queryWrapper.in(MaterialEntity::getId, materialIds);
+        List<MaterialEntity> materialEntities = this.list(queryWrapper);
+        List<String> materialTypeCodes = materialTypeService.getMaterialTypeCodeByIds(materialEntities.stream().map(MaterialEntity::getMaterialType).distinct().toList());
+        String packagingCode = MaterialBaseTypeCode.PACKAGING.getCode();
+        return materialTypeCodes.stream().allMatch(code -> code.startsWith(packagingCode));
     }
 }

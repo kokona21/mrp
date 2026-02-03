@@ -53,4 +53,18 @@ public interface MaterialService extends IService<MaterialEntity> {
      * @return 产成品物料信息分页结果
      */
     PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(@Valid ProductKeywordQueryForm queryForm, String baseTypeCode);
+
+    /**
+     * 判断物料是否是产成品
+     * @param materialId 物料ID
+     * @return 是否是产成品
+     */
+    boolean isProduction(Long materialId);
+
+    /**
+     * 判断物料是否全是包材
+     * @param materialIds 物料ID列表
+     * @return 是否全是包材
+     */
+    boolean isAllPacking(List<Long> materialIds);
 }

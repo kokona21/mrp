@@ -58,9 +58,7 @@ public class OperateLockAspect {
             if (operateLockVO != null) {
                 throw new OperateLockException("当前数据已被" + operateLockVO.getOwner() + "在" + DATE_TIME_FORMATTER.format(operateLockVO.getStartTime()) + "操作锁定!", operateLockVO);
             }
-            if (!startStep) {
-                throw new OperateLockException("当前操作已超时或被管理员释放，请重新开始操作", null);
-            }
+            throw new OperateLockException("当前操作已超时或被管理员释放，请重新开始操作", null);
         }
         try {
             return joinPoint.proceed();
