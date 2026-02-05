@@ -62,6 +62,12 @@ public class MaterialEntity extends BaseEntity {
     private Boolean status;
 
     /**
+     * 单位名称
+     */
+    @TableField("unit_name")
+    private String unitName;
+
+    /**
      * 体积 无对应字段
      */
     @TableField("volume")

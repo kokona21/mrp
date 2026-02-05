@@ -55,6 +55,12 @@ public class GsMaterialVO implements Serializable {
     private String status;
 
     /**
+     * 单位名称
+     */
+    @JsonAlias("UnitName")
+    private String unitName;
+
+    /**
      * 单位重量
      */
     @JsonAlias("EachWeight")

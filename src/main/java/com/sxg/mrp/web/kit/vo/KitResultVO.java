@@ -1,0 +1,105 @@
+package com.sxg.mrp.web.kit.vo;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * @author: jisai
+ * @date: 2026/2/5 13:23
+ */
+@Data
+@Schema(name = "套装结果值对象", description = "套装结果值对象")
+public class KitResultVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 7643579782461318187L;
+
+    /**
+     * 套装号id
+     */
+    @Schema(description = "套装号id")
+    private Long id;
+
+    /**
+     * 状态（是否启用）
+     */
+    @Schema(description = "状态（是否启用）")
+    private Boolean enabled;
+
+    /**
+     * 套装号
+     */
+    @Schema(description = "套装号")
+    private Integer kitNumber;
+
+    /**
+     * 更新时间
+     */
+    @Schema(description = "更新时间")
+    private LocalDateTime updated;
+
+    /**
+     * 创建时间
+     */
+    @Schema(description = "创建时间")
+    private LocalDateTime created;
+
+    /**
+     * 更新人
+     */
+    @JsonIgnore
+    private Long editor;
+
+    /**
+     * 更新人名称
+     */
+    @Schema(description = "更新人名称")
+    private String editorName;
+
+    /**
+     * 创建人
+     */
+    @JsonIgnore
+    private Long creator;
+
+    /**
+     * 创建人名称
+     */
+    @Schema(description = "创建人名称")
+    private String creatorName;
+
+    /**
+     * 历史套装号数
+     */
+    @Schema(description = "历史套装号数")
+    private Integer historyKitNumber;
+
+    /**
+     * 物料id
+     */
+    @JsonIgnore
+    private Long materialId;
+
+    /**
+     * 物料名称
+     */
+    @Schema(description = "物料名称")
+    private String materialName;
+
+    /**
+     * 物料编码
+     */
+    @Schema(description = "物料编码")
+    private String materialCode;
+
+    /**
+     * 规格型号
+     */
+    @Schema(description = "规格型号")
+    private String materialSpec;
+}

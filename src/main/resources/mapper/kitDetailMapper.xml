@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.kit.mapper.KitDetailMapper">
+
+    <select id="selectDetailByKitId" resultType="com.sxg.mrp.web.kit.vo.KitDetailVO">
+        select b.id as materialId, b.materail_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec, b.unit_name as unitName
+        from kit_detail a left join material b on a.material_id = b.id
+        where a.kit_id = #{kitId}
+    </select>
+</mapper>

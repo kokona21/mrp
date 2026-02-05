@@ -1,25 +1,32 @@
 package com.sxg.mrp.web.kit.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.entity.KitEntity;
+import com.sxg.mrp.web.kit.form.KitQueryForm;
 import com.sxg.mrp.web.kit.mapper.KitMapper;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitAddVO;
 import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
+import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.material.service.MaterialService;
+import com.sxg.mrp.web.user.entity.UserEntity;
+import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author: jisai
@@ -37,6 +44,9 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
 
     @Resource
     private KitFileService kitFileService;
+
+    @Resource
+    private UserService userService;
 
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
@@ -81,5 +91,60 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             detailEntities.add(detailEntity);
         }
         this.kitDetailService.saveBatch(detailEntities);
+    }
+
+    /**
+     * 分页查询套装号
+     * @param queryForm 查询条件
+     * @return 套装号列表
+     */
+    @Override
+    public PageResult<KitResultVO> getKitByPage(KitQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        Page<?> page = new Page<>(pageIndex, pageSize);
+        List<KitResultVO> result = this.baseMapper.selectKitByPage(page, queryForm);
+        if (result == null || result.isEmpty()) {
+            return PageResult.buildEmptyPage(pageIndex, pageSize);
+        }
+        Set<Long> userIds = new HashSet<>(result.size());
+        Set<Long> materialIds = new HashSet<>(result.size());
+        for (KitResultVO kitResultVO : result) {
+            userIds.add(kitResultVO.getCreator());
+            userIds.add(kitResultVO.getEditor());
+            materialIds.add(kitResultVO.getMaterialId());
+        }
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.select(KitEntity::getId, KitEntity::getMaterialId, KitEntity::getCreated);
+        queryWrapper.in(KitEntity::getMaterialId, materialIds);
+        List<KitEntity> kitEntityList = this.list(queryWrapper);
+        List<UserEntity> userEntityList = userService.listByIds(userIds);
+        Map<Long, String> userIdNameMap = userEntityList.stream().collect(Collectors.toMap(UserEntity::getId, UserEntity::getUsername, (v1, v2) -> v2));
+        for (KitResultVO kitResultVO : result) {
+            Long materialId = kitResultVO.getMaterialId();
+            LocalDateTime created = kitResultVO.getCreated();
+            kitResultVO.setCreatorName(userIdNameMap.get(kitResultVO.getCreator()));
+            kitResultVO.setEditorName(userIdNameMap.get(kitResultVO.getEditor()));
+            kitResultVO.setHistoryKitNumber((int) kitEntityList.stream().filter(e -> Objects.equals(e.getMaterialId(), materialId) && e.getCreated().isBefore(created)).count());
+        }
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), result);
+    }
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void changeEnabledStatus(Long kitId, boolean enabled) {
+        KitEntity kitEntity = this.getById(kitId);
+        if (kitEntity == null) {
+            throw new CommonException("套装号不存在");
+        }
+        Boolean dbEnabled = kitEntity.getEnabled();
+        if (dbEnabled != null && dbEnabled == enabled) {
+            throw new CommonException("套装号状态未改变");
+        }
+        KitEntity updateEntity = new KitEntity();
+        updateEntity.setId(kitId);
+        updateEntity.setVersion(kitEntity.getVersion());
+        updateEntity.setEnabled(enabled);
+        this.updateById(updateEntity);
     }
 }

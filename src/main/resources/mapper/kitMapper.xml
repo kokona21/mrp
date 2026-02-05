@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.kit.mapper.KitMapper">
+
+    <select id="selectKitByPage" resultType="com.sxg.mrp.web.kit.vo.KitResultVO">
+        select a.id, a.enabled, a.kit_number as kitNumber, a.updated, a.created, a.creator, a.editor,
+        b.material_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec
+        from kit a left join material b on a.material_id = b.id
+        <where>
+            a.deleted = 0
+            <if test="queryForm.materialName != null and queryForm.materialName != ''">
+                b.material_name like concat('%', #{queryForm.materialName}, '%')
+            </if>
+            <if test="queryForm.materialCode != null and queryForm.materialCode != ''">
+                b.material_code like concat('%', #{queryForm.materialCode}, '%')
+            </if>
+            <if test="queryForm.materialSpec != null and queryForm.materialSpec != ''">
+                b.material_spec like concat('%', #{queryForm.materialSpec}, '%')
+            </if>
+            <if test="queryForm.kitNumber != null and queryForm.kitNumber != ''">
+                a.kit_number = #{queryForm.kitNumber}
+            </if>
+        </where>
+    </select>
+</mapper>

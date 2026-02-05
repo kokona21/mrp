@@ -144,6 +144,11 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
             updatedEntity.setStatus(gsStatus);
             needUpdate = true;
         }
+        String unitName = gsMaterialVO.getUnitName();
+        if (!StringUtils.equals(localEntity.getUnitName(), unitName)) {
+            updatedEntity.setUnitName(unitName);
+            needUpdate = true;
+        }
         BigDecimal unitWeight = localEntity.getUnitWeight();
         BigDecimal gsMaterialVOUnitWeight = gsMaterialVO.getUnitWeight();
         if (unitWeight != null && gsMaterialVOUnitWeight != null) {
