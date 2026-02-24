@@ -9,6 +9,8 @@ import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
+import com.sxg.mrp.web.kit.form.KitStatusForm;
+import com.sxg.mrp.web.kit.form.KitUpgradeForm;
 import com.sxg.mrp.web.kit.mapper.KitMapper;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
@@ -16,6 +18,8 @@ import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitAddVO;
 import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
+import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
@@ -24,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -130,21 +135,65 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), result);
     }
 
+    /**
+     * 更新套装号启用日期
+     * @param statusForm 套装号启用日期
+     */
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void changeEnabledStatus(Long kitId, boolean enabled) {
+    public void updateKitEnableDate(KitStatusForm statusForm) {
+        Long id = statusForm.getId();
+        LocalDate date = statusForm.getDate();
+        KitEntity kitEntity = this.getById(id);
+        if (kitEntity == null) {
+            throw new CommonException("套装号不存在，无法更新启用日期");
+        }
+        KitEntity updateEntity = new KitEntity();
+        updateEntity.setId(id);
+        updateEntity.setVersion(kitEntity.getVersion());
+        updateEntity.setEnableDate(date);
+        this.updateById(updateEntity);
+    }
+
+    /**
+     * 更新套装号禁用日期
+     * @param statusForm 套装号禁用日期
+     */
+    @Override
+    public void updateKitDisableDate(KitStatusForm statusForm) {
+        Long id = statusForm.getId();
+        LocalDate date = statusForm.getDate();
+        KitEntity kitEntity = this.getById(id);
+        if (kitEntity == null) {
+            throw new CommonException("套装号不存在，无法更新禁用日期");
+        }
+        KitEntity updateEntity = new KitEntity();
+        updateEntity.setId(id);
+        updateEntity.setVersion(kitEntity.getVersion());
+        updateEntity.setDisableDate(date);
+        this.updateById(updateEntity);
+    }
+
+    @Override
+    public KitUpgradePreviewVO previewKitUpgrade(Long kitId) {
         KitEntity kitEntity = this.getById(kitId);
         if (kitEntity == null) {
             throw new CommonException("套装号不存在");
         }
-        Boolean dbEnabled = kitEntity.getEnabled();
-        if (dbEnabled != null && dbEnabled == enabled) {
-            throw new CommonException("套装号状态未改变");
-        }
-        KitEntity updateEntity = new KitEntity();
-        updateEntity.setId(kitId);
-        updateEntity.setVersion(kitEntity.getVersion());
-        updateEntity.setEnabled(enabled);
-        this.updateById(updateEntity);
+        Long materialId = kitEntity.getMaterialId();
+        MaterialEntity materialEntity = materialService.getById(materialId);
+        KitUpgradePreviewVO previewVO = new KitUpgradePreviewVO();
+        previewVO.setKitNumber(kitEntity.getKitNumber());
+        previewVO.setMaterialName(materialEntity.getMaterialName());
+        previewVO.setMaterialCode(materialEntity.getMaterialCode());
+        previewVO.setMaterialSpec(materialEntity.getMaterialSpec());
+        previewVO.setDescription(kitEntity.getDescription());
+        previewVO.setNewKitNumber(kitEntity.getKitNumber() + 1);
+        return previewVO;
+    }
+
+    @Override
+    public void upgradeKit(KitUpgradeForm upgradeForm) {
+
     }
 }

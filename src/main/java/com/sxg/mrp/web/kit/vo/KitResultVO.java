@@ -6,6 +6,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -25,11 +26,11 @@ public class KitResultVO implements Serializable {
     @Schema(description = "套装号id")
     private Long id;
 
-    /**
-     * 状态（是否启用）
-     */
-    @Schema(description = "状态（是否启用）")
-    private Boolean enabled;
+    @Schema(description = "启用时间 没有默认未启用")
+    private LocalDate enableDate;
+
+    @Schema(description = "停用时间 没有默认未停用")
+    private LocalDate disableDate;
 
     /**
      * 套装号

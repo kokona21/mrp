@@ -4,8 +4,11 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
+import com.sxg.mrp.web.kit.form.KitStatusForm;
+import com.sxg.mrp.web.kit.form.KitUpgradeForm;
 import com.sxg.mrp.web.kit.vo.KitAddVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
+import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import jakarta.validation.Valid;
 
 /**
@@ -28,9 +31,27 @@ public interface KitService extends IService<KitEntity> {
     PageResult<KitResultVO> getKitByPage(@Valid KitQueryForm queryForm);
 
     /**
-     * 修改套装号状态
-     * @param kitId 套装号id
-     * @param enabled 是否启用
+     * 更新套装号启用日期
+     * @param statusForm 套装号启用日期信息
      */
-    void changeEnabledStatus(Long kitId, boolean enabled);
+    void updateKitEnableDate(@Valid KitStatusForm statusForm);
+
+    /**
+     * 更新套装号停用日期
+     * @param statusForm 套装号停用日期信息
+     */
+    void updateKitDisableDate(@Valid KitStatusForm statusForm);
+
+    /**
+     * 套装号升级预览
+     * @param kitId 套装号id
+     * @return 套装号升级预览信息
+     */
+    KitUpgradePreviewVO previewKitUpgrade(Long kitId);
+
+    /**
+     * 升级套装号
+     * @param upgradeForm 升级套装号信息
+     */
+    void upgradeKit(@Valid KitUpgradeForm upgradeForm);
 }

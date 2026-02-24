@@ -8,6 +8,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -28,6 +29,12 @@ public class KitAddVO implements Serializable {
     @Schema(description = "套装号")
     @NotNull(message = "套装号不能为空")
     private Integer kitNumber;
+
+    @Schema(description = "启用时间")
+    private LocalDate enableDate;
+
+    @Schema(description = "停用时间")
+    private LocalDate disableDate;
 
     @Schema(description = "文件上传会话id")
     @NotNull(message = "文件上传会话id不能为空")

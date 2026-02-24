@@ -1,6 +1,5 @@
 package com.sxg.mrp.web.kit.vo;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -21,8 +20,14 @@ public class KitDetailVO implements Serializable {
     /**
      * 物料id
      */
-    @JsonIgnore
+    @Schema(description = "物料id")
     private Long materialId;
+
+    /**
+     * 包材版本id
+     */
+    @Schema(description = "包材版本id")
+    private Long packingVersionId;
 
     /**
      * 物料名称
@@ -47,5 +52,23 @@ public class KitDetailVO implements Serializable {
      */
     @Schema(description = "单位")
     private String unitName;
+
+    /**
+     * 套装号
+     */
+    @Schema(description = "套装号")
+    private Integer setNumber;
+
+    /**
+     * 包材主版本号
+     */
+    @Schema(description = "包材主版本号")
+    private Integer mainVersion;
+
+    /**
+     * 包材子版本号
+     */
+    @Schema(description = "包材子版本号")
+    private Integer subVersion;
 
 }

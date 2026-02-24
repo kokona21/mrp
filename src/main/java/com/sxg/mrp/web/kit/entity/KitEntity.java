@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
+import java.time.LocalDate;
 
 /**
  * 套装号实体类
@@ -34,10 +35,16 @@ public class KitEntity extends BaseEntity {
     private Integer kitNumber;
 
     /**
-     * 状态
+     * 启用时间
      */
-    @TableField("enabled")
-    private Boolean enabled;
+    @TableField("enable_date")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @TableField("disable_date")
+    private LocalDate disableDate;
 
     /**
      * 来源id

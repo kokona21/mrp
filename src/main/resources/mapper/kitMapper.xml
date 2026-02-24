@@ -5,7 +5,7 @@
 <mapper namespace="com.sxg.mrp.web.kit.mapper.KitMapper">
 
     <select id="selectKitByPage" resultType="com.sxg.mrp.web.kit.vo.KitResultVO">
-        select a.id, a.enabled, a.kit_number as kitNumber, a.updated, a.created, a.creator, a.editor,
+        select a.id, a.enable_date as enableDate, a.disable_date as disableDate, a.kit_number as kitNumber, a.updated, a.created, a.creator, a.editor,
         b.material_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec
         from kit a left join material b on a.material_id = b.id
         <where>

@@ -62,6 +62,9 @@ public class OperateLockAspect {
         }
         try {
             return joinPoint.proceed();
+        } catch (Throwable e) {
+            operateLockHelper.forceReleaseLock(lockKey);
+            throw e;
         } finally {
             if (lock.finalStep()) {
                 boolean releaseLock = operateLockHelper.releaseLock(lockKey, loginId);
