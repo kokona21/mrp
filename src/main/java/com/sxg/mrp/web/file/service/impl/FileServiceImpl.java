@@ -83,4 +83,17 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, FileEntity> impleme
            throw new CommonException("文件上传失败，请稍后再试", e);
         }
     }
+
+    /**
+     * 删除文件
+     * @param sessionId 会话ID
+     * @param fileId 文件ID
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void deletedFile(Long sessionId, Long fileId) {
+        this.removeById(fileId);
+        fileTempService.deletedUploadFile(sessionId, fileId);
+        fileSessionService.subFileCount(sessionId);
+    }
 }

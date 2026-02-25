@@ -59,11 +59,10 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (packingVersionEntity == null) {
             throw new CommonException("包材版本不存在，无法进行变更");
         }
-        // 变更规则：1套装号变更 将套装号 + 1，主版本号和子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
+        // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
         PackingVersionPreviewChangeVO previewChangeVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionPreviewChangeVO::new);
         if (PackingChangeType.SET_CODE_CHANGE.getCode().equals(changeType)) {
             previewChangeVO.setSetNumber(packingVersionEntity.getSetNumber() + 1);
-            previewChangeVO.setMainVersion(1);
             previewChangeVO.setSubVersion(1);
         }
         if (PackingChangeType.MAIN_VERSION_CHANGE.getCode().equals(changeType)) {

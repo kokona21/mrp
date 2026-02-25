@@ -24,4 +24,18 @@ public interface FileTempService extends IService<FileTempEntity> {
      * @return 文件ID列表
      */
     List<Long> listFileIdsBySessionId(Long fileSessionId);
+
+    /**
+     * 构建原始文件记录 用于编辑业务
+     * @param fileSessionId 会话ID
+     * @param originFileIds 原始文件ID列表
+     */
+    void buildOriginFileRecords(Long fileSessionId, List<Long> originFileIds);
+
+    /**
+     * 删除上传文件
+     * @param sessionId 会话ID
+     * @param fileId 文件ID
+     */
+    void deletedUploadFile(Long sessionId, Long fileId);
 }

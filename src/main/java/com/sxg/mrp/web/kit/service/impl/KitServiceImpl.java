@@ -8,14 +8,11 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.entity.KitEntity;
-import com.sxg.mrp.web.kit.form.KitQueryForm;
-import com.sxg.mrp.web.kit.form.KitStatusForm;
-import com.sxg.mrp.web.kit.form.KitUpgradeForm;
+import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.mapper.KitMapper;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
-import com.sxg.mrp.web.kit.vo.KitAddVO;
 import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
@@ -55,13 +52,13 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
 
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void addKit(KitAddVO kitAddVO) {
-        Long materialId = kitAddVO.getMaterialId();
+    public void addKit(KitAddForm kitAddForm) {
+        Long materialId = kitAddForm.getMaterialId();
         boolean isProduction = materialService.isProduction(materialId);
         if (!isProduction) {
             throw new CommonException("非产成品物料不能添加套装号");
         }
-        List<KitDetailAddVO> details = kitAddVO.getDetails();
+        List<KitDetailAddVO> details = kitAddForm.getDetails();
         Set<String> kitDetailSet = new HashSet<>(details.size());
         for (KitDetailAddVO detail : details) {
             String key = detail.getMaterialId() + "-" + detail.getPackingVersionId();
@@ -79,11 +76,11 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         }
         KitEntity kitEntity = new KitEntity();
         kitEntity.setMaterialId(materialId);
-        kitEntity.setKitNumber(kitAddVO.getKitNumber());
-        kitEntity.setDescription(kitAddVO.getDescription());
+        kitEntity.setKitNumber(kitAddForm.getKitNumber());
+        kitEntity.setDescription(kitAddForm.getDescription());
         this.save(kitEntity);
         Long kitId = kitEntity.getId();
-        Long fileSessionId = kitAddVO.getFileSessionId();
+        Long fileSessionId = kitAddForm.getFileSessionId();
         if (fileSessionId != null) {
             this.kitFileService.saveKitFile(kitId, fileSessionId);
         }
@@ -192,8 +189,68 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         return previewVO;
     }
 
+    /**
+     * 套装号升级
+     * @param upgradeForm 套装号升级参数
+     */
     @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void upgradeKit(KitUpgradeForm upgradeForm) {
+        Long originId = upgradeForm.getOriginId();
+        KitEntity originKitEntity = this.getById(originId);
+        if (originKitEntity == null) {
+            throw new CommonException("原套装号不存在");
+        }
+        int newKitNumber = originKitEntity.getKitNumber() + 1;
+        Long materialId = originKitEntity.getMaterialId();
+        List<KitDetailAddVO> details = upgradeForm.getDetails();
+        Set<String> detailSet = new HashSet<>(details.size());
+        for (KitDetailAddVO detail : details) {
+            String key = detail.getMaterialId() + "-" + detail.getPackingVersionId();
+            if (!detailSet.add(key)) {
+                throw new CommonException("套装号明细重复");
+            }
+        }
+        List<Long> materialIds = new ArrayList<>(details.size());
+        for (KitDetailAddVO detail : details) {
+            materialIds.add(detail.getMaterialId());
+        }
+        boolean isAllPacking = materialService.isAllPacking(materialIds);
+        if (!isAllPacking) {
+            throw new CommonException("套装号明细中存在非包材物料");
+        }
+        KitEntity newKitEntity = new KitEntity();
+        newKitEntity.setMaterialId(materialId);
+        newKitEntity.setKitNumber(newKitNumber);
+        newKitEntity.setDescription(upgradeForm.getDescription());
+        newKitEntity.setFromId(originId);
+        this.save(newKitEntity);
+        Long newKitId = newKitEntity.getId();
+        Long fileSessionId = upgradeForm.getFileSessionId();
+        if (fileSessionId != null) {
+            //保存文件
+            this.kitFileService.saveKitFile(newKitId, fileSessionId);
+        }
+        List<KitDetailEntity> detailEntities = new ArrayList<>(details.size());
+        for (KitDetailAddVO detail : details) {
+            KitDetailEntity detailEntity = new KitDetailEntity();
+            detailEntity.setKitId(newKitId);
+            detailEntity.setMaterialId(detail.getMaterialId());
+            detailEntity.setPackingVersionId(detail.getPackingVersionId());
+            detailEntities.add(detailEntity);
+        }
+        //保存套装号明细
+        this.kitDetailService.saveBatch(detailEntities);
+    }
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void deleteKit(Long kitId) {
+        this.removeById(kitId);
+    }
+
+    @Override
+    public void updateKit(KitUpdateForm updateForm) {
 
     }
 }

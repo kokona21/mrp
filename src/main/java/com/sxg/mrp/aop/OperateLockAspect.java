@@ -63,7 +63,10 @@ public class OperateLockAspect {
         try {
             return joinPoint.proceed();
         } catch (Throwable e) {
-            operateLockHelper.forceReleaseLock(lockKey);
+            if (startStep) {
+                //只有第一步出现异常才释放锁，其他步骤可能会存在重试的情况，考虑到存在调整后重新操作的情况，故此不释放锁
+                operateLockHelper.forceReleaseLock(lockKey);
+            }
             throw e;
         } finally {
             if (lock.finalStep()) {

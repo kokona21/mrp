@@ -22,6 +22,24 @@ public class FileSessionEntity extends BaseEntity {
     private static final long serialVersionUID = 1963638211299447612L;
 
     /**
+     * 业务类型
+     */
+    @TableField("biz_type")
+    private Integer bizType;
+
+    /**
+     * 业务ID
+     */
+    @TableField("biz_id")
+    private Long bizId;
+
+    /**
+     * 会话类型 1:新增 2:编辑
+     */
+    @TableField("session_type")
+    private Integer sessionType;
+
+    /**
      * 最大文件数
      */
     @TableField("max_files")

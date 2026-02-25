@@ -17,4 +17,11 @@ public interface FileService extends IService<FileEntity> {
      * @return 文件ID
      */
     Long uploadFile(Long sessionId, MultipartFile file);
+
+    /**
+     * 删除文件
+     * @param sessionId 会话ID
+     * @param fileId 文件ID
+     */
+    void deletedFile(Long sessionId, Long fileId);
 }

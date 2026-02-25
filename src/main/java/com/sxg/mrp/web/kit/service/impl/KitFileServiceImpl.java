@@ -1,5 +1,7 @@
 package com.sxg.mrp.web.kit.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.file.service.FileSessionService;
@@ -45,5 +47,13 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
         }
         this.saveBatch(kitFileEntityList);
         fileSessionService.completeFileSession(fileSessionId);
+    }
+
+    @Override
+    public List<Long> getFileIdByBizId(Long bizId) {
+        LambdaQueryWrapper<KitFileEntity> queryWrapper = Wrappers.lambdaQuery(KitFileEntity.class);
+        queryWrapper.select(KitFileEntity::getFileId);
+        queryWrapper.eq(KitFileEntity::getKitId, bizId);
+        return this.list(queryWrapper).stream().map(KitFileEntity::getFileId).toList();
     }
 }

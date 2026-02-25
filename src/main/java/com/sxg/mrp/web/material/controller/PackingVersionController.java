@@ -36,9 +36,9 @@ public class PackingVersionController {
     private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
     @Operation(summary = "预览包材版本变更")
-    @GetMapping("/previewPackingVersionChange")
+    @PostMapping("/previewPackingVersionChange")
     @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更", startStep = true)
-    public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid @ParameterObject PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+    public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
         return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
     }
 

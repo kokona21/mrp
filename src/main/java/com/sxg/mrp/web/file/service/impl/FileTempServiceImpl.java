@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.file.entity.FileTempEntity;
+import com.sxg.mrp.web.file.enums.FileOperateType;
 import com.sxg.mrp.web.file.mapper.FileTempMapper;
 import com.sxg.mrp.web.file.service.FileTempService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,6 +34,7 @@ public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEnt
         FileTempEntity tempEntity = new FileTempEntity();
         tempEntity.setFileId(fileId);
         tempEntity.setSessionId(sessionId);
+        tempEntity.setOperateType(FileOperateType.NEW.getType());
         this.save(tempEntity);
     }
 
@@ -50,5 +53,43 @@ public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEnt
             return tempEntities.stream().map(FileTempEntity::getFileId).toList();
         }
         return List.of();
+    }
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void buildOriginFileRecords(Long fileSessionId, List<Long> originFileIds) {
+        List<FileTempEntity> tempEntities = new ArrayList<>(originFileIds.size());
+        for (Long originFileId : originFileIds) {
+            FileTempEntity tempEntity = new FileTempEntity();
+            tempEntity.setFileId(originFileId);
+            tempEntity.setSessionId(fileSessionId);
+            tempEntity.setOperateType(FileOperateType.ORIGIN.getType());
+            tempEntities.add(tempEntity);
+        }
+        if (!tempEntities.isEmpty()) {
+            this.saveBatch(tempEntities);
+        }
+    }
+
+    /**
+     * 删除上传文件
+     * @param sessionId 会话ID
+     * @param fileId 文件ID
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void deletedUploadFile(Long sessionId, Long fileId) {
+        LambdaQueryWrapper<FileTempEntity> queryWrapper = Wrappers.lambdaQuery(FileTempEntity.class);
+        queryWrapper.eq(FileTempEntity::getFileId, fileId);
+        queryWrapper.eq(FileTempEntity::getSessionId, sessionId);
+        FileTempEntity fileTempEntity = this.getOne(queryWrapper, false);
+        if (fileTempEntity == null) {
+            return;
+        }
+        FileTempEntity updateEntity = new FileTempEntity();
+        updateEntity.setId(fileTempEntity.getId());
+        updateEntity.setVersion(fileTempEntity.getVersion());
+        updateEntity.setOperateType(FileOperateType.DELETE.getType());
+        this.updateById(updateEntity);
     }
 }

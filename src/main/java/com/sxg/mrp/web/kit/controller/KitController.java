@@ -2,12 +2,9 @@ package com.sxg.mrp.web.kit.controller;
 
 import com.sxg.common.PageResult;
 import com.sxg.mrp.aop.annotation.OperateLock;
-import com.sxg.mrp.web.kit.form.KitQueryForm;
-import com.sxg.mrp.web.kit.form.KitStatusForm;
-import com.sxg.mrp.web.kit.form.KitUpgradeForm;
+import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitService;
-import com.sxg.mrp.web.kit.vo.KitAddVO;
 import com.sxg.mrp.web.kit.vo.KitDetailVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
@@ -40,8 +37,8 @@ public class KitController {
 
     @PostMapping("/addKit")
     @Operation(summary = "添加套装号", description = "添加套装号")
-    public void addKit(@RequestBody @Valid KitAddVO kitAddVO) {
-        kitService.addKit(kitAddVO);
+    public void addKit(@RequestBody @Valid KitAddForm kitAddForm) {
+        kitService.addKit(kitAddForm);
     }
 
     @GetMapping("/getKitByPage")
@@ -84,9 +81,21 @@ public class KitController {
 
     @PostMapping("/upgradeKit")
     @Operation(summary = "升级套装号", description = "升级套装号")
-    @OperateLock(dataId = "#upgradeForm.id", businessName = "kitUpgrade", stepName = "升级套装号")
+    @OperateLock(dataId = "#upgradeForm.originId", businessName = "kitUpgrade", stepName = "升级套装号", finalStep = true)
     public void upgradeKit(@Valid @RequestBody KitUpgradeForm upgradeForm) {
         kitService.upgradeKit(upgradeForm);
+    }
+
+    @PostMapping("/deleteKit/{kitId}")
+    @Operation(summary = "删除套装号", description = "删除套装号")
+    public void deleteKit(@PathVariable @Schema(description = "套装号id") Long kitId) {
+        kitService.deleteKit(kitId);
+    }
+
+    @PostMapping("/updateKit")
+    @Operation(summary = "更新套装号", description = "更新套装号")
+    public void updateKit(@Valid @RequestBody KitUpdateForm updateForm) {
+        kitService.updateKit(updateForm);
     }
 
 }

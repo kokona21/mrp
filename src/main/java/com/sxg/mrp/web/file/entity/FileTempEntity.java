@@ -32,4 +32,12 @@ public class FileTempEntity extends BaseEntity {
      */
     @TableField("file_id")
     private Long fileId;
+
+    /**
+     * 操作类型 0：原有文件 1：新增 2：删除
+     * 主要用于编辑时文件上传/删除
+     * 删除主要用于解绑原有文件
+     */
+    @TableField("operate_type")
+    private Integer operateType;
 }
