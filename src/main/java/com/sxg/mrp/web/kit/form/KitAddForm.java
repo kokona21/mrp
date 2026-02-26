@@ -1,9 +1,7 @@
 package com.sxg.mrp.web.kit.form;
 
-import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -38,7 +36,6 @@ public class KitAddForm implements Serializable {
     private LocalDate disableDate;
 
     @Schema(description = "文件上传会话id")
-    @NotNull(message = "文件上传会话id不能为空")
     private Long fileSessionId;
 
     @Schema(description = "描述")
@@ -46,7 +43,6 @@ public class KitAddForm implements Serializable {
 
     @Valid
     @Schema(description = "套装号明细集合")
-    @NotBlank(message = "套装号明细集合不能为空")
-    private List<KitDetailAddVO> details;
+    private List<KitDetailAddForm> details;
 
 }

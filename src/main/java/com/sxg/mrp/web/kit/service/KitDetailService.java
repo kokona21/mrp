@@ -2,6 +2,7 @@ package com.sxg.mrp.web.kit.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
+import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.vo.KitDetailVO;
 
 import java.util.List;
@@ -18,4 +19,17 @@ public interface KitDetailService extends IService<KitDetailEntity> {
      * @return 套装号详情
      */
     List<KitDetailVO> getDetailByKitId(Long kitId);
+
+    /**
+     * 根据套装号id删除套装号详情
+     * @param kitId 套装号id
+     */
+    void removeByKitId(Long kitId);
+
+    /**
+     * 根据套装号id和详情id更新套装号详情
+     * @param kitId 套装号id
+     * @param details 套装号详情
+     */
+    void updateKitDetailByKitIdAndDetail(Long kitId, List<KitDetailAddForm> details);
 }

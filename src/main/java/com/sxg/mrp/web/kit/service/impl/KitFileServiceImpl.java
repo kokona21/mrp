@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.web.file.enums.FileOperateType;
 import com.sxg.mrp.web.file.service.FileSessionService;
 import com.sxg.mrp.web.file.service.FileTempService;
 import com.sxg.mrp.web.kit.entity.KitFileEntity;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @author: jisai
@@ -34,7 +36,7 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void saveKitFile(Long kitId, Long fileSessionId) {
-        List<Long> fileIds = fileTempService.listFileIdsBySessionId(fileSessionId);
+        List<Long> fileIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.NEW);
         if (fileIds == null || fileIds.isEmpty()) {
             return;
         }
@@ -54,6 +56,27 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
         LambdaQueryWrapper<KitFileEntity> queryWrapper = Wrappers.lambdaQuery(KitFileEntity.class);
         queryWrapper.select(KitFileEntity::getFileId);
         queryWrapper.eq(KitFileEntity::getKitId, bizId);
-        return this.list(queryWrapper).stream().map(KitFileEntity::getFileId).toList();
+        return this.list(queryWrapper).stream().filter(Objects::nonNull).map(KitFileEntity::getFileId).filter(Objects::nonNull).toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void saveKitFileForUpdate(Long kitId, Long fileSessionId) {
+        List<Long> addFilesIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.NEW);
+        List<Long> deleteFilesIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.DELETE);
+        LambdaQueryWrapper<KitFileEntity> queryWrapper = Wrappers.lambdaQuery(KitFileEntity.class);
+        queryWrapper.eq(KitFileEntity::getKitId, kitId);
+        queryWrapper.in(KitFileEntity::getFileId, deleteFilesIds);
+        this.remove(queryWrapper);
+        if (addFilesIds != null && !addFilesIds.isEmpty()) {
+            List<KitFileEntity> kitFileEntityList = new ArrayList<>(addFilesIds.size());
+            for (Long fileId : addFilesIds) {
+                KitFileEntity kitFileEntity = new KitFileEntity();
+                kitFileEntity.setKitId(kitId);
+                kitFileEntity.setFileId(fileId);
+                kitFileEntityList.add(kitFileEntity);
+            }
+            this.saveBatch(kitFileEntityList);
+        }
     }
 }

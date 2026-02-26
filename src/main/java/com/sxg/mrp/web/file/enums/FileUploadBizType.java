@@ -30,6 +30,9 @@ public enum FileUploadBizType {
      */
     private final Integer type;
 
+    /**
+     * 业务服务类
+     */
     private final Class<? extends FileStrategy> bizServiceClass;
 
     /**

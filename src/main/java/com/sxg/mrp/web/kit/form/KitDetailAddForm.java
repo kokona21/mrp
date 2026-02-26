@@ -1,4 +1,4 @@
-package com.sxg.mrp.web.kit.vo;
+package com.sxg.mrp.web.kit.form;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +13,7 @@ import java.io.Serializable;
  */
 @Data
 @Schema(name = "套装号详情值对象", description = "套装号详情值对象")
-public class KitDetailAddVO implements Serializable {
+public class KitDetailAddForm implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -7775519241658338094L;

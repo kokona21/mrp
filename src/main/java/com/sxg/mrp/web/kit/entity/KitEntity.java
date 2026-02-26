@@ -47,6 +47,12 @@ public class KitEntity extends BaseEntity {
     private LocalDate disableDate;
 
     /**
+     * 审批状态
+     */
+    @TableField("approval_status")
+    private Integer approvalStatus;
+
+    /**
      * 来源id
      */
     @TableField("from_id")

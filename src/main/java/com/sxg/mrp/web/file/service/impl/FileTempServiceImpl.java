@@ -6,14 +6,18 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.file.entity.FileTempEntity;
 import com.sxg.mrp.web.file.enums.FileOperateType;
+import com.sxg.mrp.web.file.enums.FileSessionStatus;
+import com.sxg.mrp.web.file.mapper.FileSessionMapper;
 import com.sxg.mrp.web.file.mapper.FileTempMapper;
 import com.sxg.mrp.web.file.service.FileTempService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @author: jisai
@@ -22,6 +26,9 @@ import java.util.List;
 @Slf4j
 @Service
 public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEntity> implements FileTempService {
+
+    @Resource
+    private FileSessionMapper fileSessionMapper;
 
     /**
      * 保存临时文件记录
@@ -39,22 +46,10 @@ public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEnt
     }
 
     /**
-     * 根据会话ID获取文件ID列表
+     * 根据会话ID和原始文件ID列表构建原始文件记录
      * @param fileSessionId 会话ID
-     * @return 文件ID列表
+     * @param originFileIds 原始文件ID列表
      */
-    @Override
-    public List<Long> listFileIdsBySessionId(Long fileSessionId) {
-        LambdaQueryWrapper<FileTempEntity> queryWrapper = Wrappers.lambdaQuery(FileTempEntity.class);
-        queryWrapper.select(FileTempEntity::getFileId);
-        queryWrapper.eq(FileTempEntity::getSessionId, fileSessionId);
-        List<FileTempEntity> tempEntities = this.list(queryWrapper);
-        if (tempEntities != null && !tempEntities.isEmpty()) {
-            return tempEntities.stream().map(FileTempEntity::getFileId).toList();
-        }
-        return List.of();
-    }
-
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void buildOriginFileRecords(Long fileSessionId, List<Long> originFileIds) {
@@ -91,5 +86,23 @@ public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEnt
         updateEntity.setVersion(fileTempEntity.getVersion());
         updateEntity.setOperateType(FileOperateType.DELETE.getType());
         this.updateById(updateEntity);
+    }
+
+    /**
+     * 根据会话ID和操作类型获取文件ID列表
+     * @param sessionId 会话ID
+     * @param operateType 操作类型
+     * @return 文件ID列表
+     */
+    @Override
+    public List<Long> getFileIdBySessionIdAndOperateType(Long sessionId, FileOperateType operateType) {
+        int status = this.fileSessionMapper.selectStatusById(sessionId);
+        if (!FileSessionStatus.UPLOADED.getStatus().equals(status)) {
+            throw new CommonException("文件会话状态异常，请重新上传");
+        }
+        LambdaQueryWrapper<FileTempEntity> queryWrapper = Wrappers.lambdaQuery(FileTempEntity.class);
+        queryWrapper.eq(FileTempEntity::getSessionId, sessionId);
+        queryWrapper.eq(FileTempEntity::getOperateType, operateType.getType());
+        return this.list(queryWrapper).stream().filter(Objects::nonNull).map(FileTempEntity::getFileId).filter(Objects::nonNull).toList();
     }
 }

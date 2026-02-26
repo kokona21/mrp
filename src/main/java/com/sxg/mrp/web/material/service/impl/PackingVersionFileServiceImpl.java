@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.web.file.enums.FileOperateType;
 import com.sxg.mrp.web.file.service.FileSessionService;
 import com.sxg.mrp.web.file.service.FileTempService;
 import com.sxg.mrp.web.material.entity.PackingVersionFileEntity;
@@ -39,7 +40,7 @@ public class PackingVersionFileServiceImpl extends ServiceImpl<PackingVersionFil
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void savePackingVersionFile(Long packingVersionId, Long fileSessionId) {
-        List<Long> fileIds = fileTempService.listFileIdsBySessionId(fileSessionId);
+        List<Long> fileIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.NEW);
         if (fileIds == null || fileIds.isEmpty()) {
             return;
         }

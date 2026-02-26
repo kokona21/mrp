@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.file.mapper.FileSessionMapper">
+
+    <resultMap id="fileSessionMap" type="com.sxg.mrp.web.file.entity.FileSessionEntity">
+        <id column="id" property="id" />
+        <result column="created" property="created" />
+        <result column="creator" property="creator" />
+        <result column="editor" property="editor" />
+        <result column="version" property="version" />
+        <result column="deleted" property="deleted" />
+        <result column="biz_type" property="bizType" />
+        <result column="biz_id" property="bizId" />
+        <result column="session_type" property="sessionType" />
+        <result column="max_files" property="maxFiles" />
+        <result column="uploaded_count" property="uploadedCount" />
+        <result column="status" property="status" />
+    </resultMap>
+
+    <sql id="fileSessionColumn">
+        id, created, creator, editor, version, deleted, biz_type, biz_id, session_type, max_files, uploaded_count, status
+    </sql>
+
+    <select id="selectByIdForUpdate" resultType="com.sxg.mrp.web.file.entity.FileSessionEntity">
+        select <include refid="fileSessionColumn"/>
+        from file_session
+        where id = #{id} and deleted = 0
+        for update
+    </select>
+
+    <select id="selectStatusById" resultType="java.lang.Integer">
+        select status from file_session where id = #{id} and deleted = 0
+    </select>
+</mapper>

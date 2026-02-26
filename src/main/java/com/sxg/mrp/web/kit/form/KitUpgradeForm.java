@@ -1,6 +1,5 @@
 package com.sxg.mrp.web.kit.form;
 
-import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -44,6 +43,6 @@ public class KitUpgradeForm implements Serializable {
     @Valid
     @Schema(description = "套装号明细集合")
     @NotBlank(message = "套装号明细集合不能为空")
-    private List<KitDetailAddVO> details;
+    private List<KitDetailAddForm> details;
 
 }

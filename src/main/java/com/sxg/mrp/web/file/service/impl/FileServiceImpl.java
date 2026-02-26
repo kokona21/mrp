@@ -8,6 +8,8 @@ import com.sxg.mrp.web.file.entity.FileEntity;
 import com.sxg.mrp.web.file.entity.FileSessionEntity;
 import com.sxg.mrp.web.file.enums.FileSessionStatus;
 import com.sxg.mrp.web.file.mapper.FileMapper;
+import com.sxg.mrp.web.file.mapper.FileSessionMapper;
+import com.sxg.mrp.web.file.mapper.FileTempMapper;
 import com.sxg.mrp.web.file.service.FileService;
 import com.sxg.mrp.web.file.service.FileSessionService;
 import com.sxg.mrp.web.file.service.FileTempService;
@@ -34,6 +36,12 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, FileEntity> impleme
     @Resource
     private FileTempService fileTempService;
 
+    @Resource
+    private FileSessionMapper fileSessionMapper;
+
+    @Resource
+    private FileTempMapper fileTempMapper;
+
     /**
      * 上传文件
      * @param file 文件
@@ -50,14 +58,15 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, FileEntity> impleme
             throw new CommonException("文件有误，请重新上传");
         }
         // 获取会话信息，检查是否允许上传
-        FileSessionEntity fileSession = fileSessionService.getById(sessionId);
+        FileSessionEntity fileSession = fileSessionMapper.selectByIdForUpdate(sessionId);
         if (fileSession == null) {
             throw new CommonException("上传会话不存在，请重新创建上传会话");
         }
         if (!FileSessionStatus.UPLOADING.getStatus().equals(fileSession.getStatus())) {
             throw new CommonException("上传会话已关闭，无法上传文件");
         }
-        if (fileSession.getUploadedCount() >= fileSession.getMaxFiles()) {
+        int uploadedCount = fileTempMapper.selectCountBySessionIdForUpdate(sessionId);
+        if (uploadedCount >= fileSession.getMaxFiles()) {
             throw new CommonException("上传文件数量已达上限，无法继续上传");
         }
         Long creator = fileSession.getCreator();

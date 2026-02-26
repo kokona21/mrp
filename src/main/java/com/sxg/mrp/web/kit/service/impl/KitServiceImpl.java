@@ -13,7 +13,7 @@ import com.sxg.mrp.web.kit.mapper.KitMapper;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
-import com.sxg.mrp.web.kit.vo.KitDetailAddVO;
+import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
@@ -22,6 +22,7 @@ import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,16 +59,16 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         if (!isProduction) {
             throw new CommonException("非产成品物料不能添加套装号");
         }
-        List<KitDetailAddVO> details = kitAddForm.getDetails();
+        List<KitDetailAddForm> details = kitAddForm.getDetails();
         Set<String> kitDetailSet = new HashSet<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             String key = detail.getMaterialId() + "-" + detail.getPackingVersionId();
             if (!kitDetailSet.add(key)) {
                 throw new CommonException("套装号明细重复");
             }
         }
         List<Long> materialIds = new ArrayList<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             materialIds.add(detail.getMaterialId());
         }
         boolean isAllPacking = materialService.isAllPacking(materialIds);
@@ -85,7 +86,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             this.kitFileService.saveKitFile(kitId, fileSessionId);
         }
         List<KitDetailEntity> detailEntities = new ArrayList<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             KitDetailEntity detailEntity = new KitDetailEntity();
             detailEntity.setKitId(kitId);
             detailEntity.setMaterialId(detail.getMaterialId());
@@ -93,6 +94,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             detailEntities.add(detailEntity);
         }
         this.kitDetailService.saveBatch(detailEntities);
+
     }
 
     /**
@@ -203,16 +205,16 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         }
         int newKitNumber = originKitEntity.getKitNumber() + 1;
         Long materialId = originKitEntity.getMaterialId();
-        List<KitDetailAddVO> details = upgradeForm.getDetails();
+        List<KitDetailAddForm> details = upgradeForm.getDetails();
         Set<String> detailSet = new HashSet<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             String key = detail.getMaterialId() + "-" + detail.getPackingVersionId();
             if (!detailSet.add(key)) {
                 throw new CommonException("套装号明细重复");
             }
         }
         List<Long> materialIds = new ArrayList<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             materialIds.add(detail.getMaterialId());
         }
         boolean isAllPacking = materialService.isAllPacking(materialIds);
@@ -232,7 +234,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             this.kitFileService.saveKitFile(newKitId, fileSessionId);
         }
         List<KitDetailEntity> detailEntities = new ArrayList<>(details.size());
-        for (KitDetailAddVO detail : details) {
+        for (KitDetailAddForm detail : details) {
             KitDetailEntity detailEntity = new KitDetailEntity();
             detailEntity.setKitId(newKitId);
             detailEntity.setMaterialId(detail.getMaterialId());
@@ -250,7 +252,46 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
     }
 
     @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void updateKit(KitUpdateForm updateForm) {
-
+        Long id = updateForm.getId();
+        KitEntity kitEntity = this.getById(id);
+        if (kitEntity == null) {
+            throw new CommonException("套装号不存在，无法更新");
+        }
+        KitEntity updateEntity = new KitEntity();
+        updateEntity.setId(id);
+        updateEntity.setVersion(kitEntity.getVersion());
+        LocalDate enableDate = updateForm.getEnableDate();
+        if (enableDate != null && !enableDate.isEqual(kitEntity.getEnableDate())) {
+            updateEntity.setEnableDate(enableDate);
+        }
+        LocalDate disableDate = updateForm.getDisableDate();
+        if (disableDate != null && !disableDate.isEqual(kitEntity.getDisableDate())) {
+            updateEntity.setDisableDate(disableDate);
+        }
+        String description = updateForm.getDescription();
+        if (StringUtils.isNotBlank(description) && !StringUtils.equals(description, kitEntity.getDescription())) {
+            updateEntity.setDescription(description);
+        }
+        this.updateById(updateEntity);
+        Long fileSessionId = updateForm.getFileSessionId();
+        if (fileSessionId != null) {
+            //保存文件
+            this.kitFileService.saveKitFileForUpdate(id, fileSessionId);
+        }
+        List<KitDetailAddForm> details = updateForm.getDetails();
+        if (details == null || details.isEmpty()) {
+            this.kitDetailService.removeByKitId(id);
+            return;
+        }
+        Set<String> kitDetailSet = new HashSet<>(details.size());
+        for (KitDetailAddForm detail : details) {
+            String key = detail.getMaterialId() + "-" + detail.getPackingVersionId();
+            if (!kitDetailSet.add(key)) {
+                throw new CommonException("套装号明细重复");
+            }
+        }
+        this.kitDetailService.updateKitDetailByKitIdAndDetail(id, details);
     }
 }

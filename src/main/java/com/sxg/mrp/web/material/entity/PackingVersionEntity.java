@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
+import java.time.LocalDate;
 
 /**
  * 包材及包材版本实体类
@@ -44,6 +45,18 @@ public class PackingVersionEntity extends BaseEntity {
      */
     @TableField("sub_version")
     private Integer subVersion;
+
+    /**
+     * 启用时间
+     */
+    @TableField("enable_date")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @TableField("disable_date")
+    private LocalDate disableDate;
 
     /**
      * 变更类型 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更

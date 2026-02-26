@@ -48,4 +48,10 @@ public interface FileSessionService extends IService<FileSessionEntity> {
      * @param fileSessionId 会话ID
      */
     void subFileCount(Long fileSessionId);
+
+    /**
+     * 结束文件上传会话
+     * @param fileSessionId 会话ID
+     */
+    void finishFileSession(Long fileSessionId);
 }

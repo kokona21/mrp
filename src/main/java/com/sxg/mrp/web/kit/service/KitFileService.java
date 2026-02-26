@@ -15,4 +15,11 @@ public interface KitFileService extends IService<KitFileEntity>, FileStrategy {
      * @param fileSessionId 文件会话ID
      */
     void saveKitFile(Long kitId, Long fileSessionId);
+
+    /**
+     * 更新套装号文件
+     * @param kitId         套装号ID
+     * @param fileSessionId 文件会话ID
+     */
+    void saveKitFileForUpdate(Long kitId, Long fileSessionId);
 }

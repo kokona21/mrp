@@ -165,4 +165,22 @@ public class FileSessionServiceImpl extends ServiceImpl<FileSessionMapper, FileS
         updateEntity.setUploadedCount(session.getUploadedCount() - 1);
         this.updateById(updateEntity);
     }
+
+    /**
+     * 完成文件上传会话
+     * @param fileSessionId 会话ID
+     */
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void finishFileSession(Long fileSessionId) {
+        FileSessionEntity session = this.getById(fileSessionId);
+        if (session == null) {
+            return;
+        }
+        FileSessionEntity updateEntity = new FileSessionEntity();
+        updateEntity.setId(fileSessionId);
+        updateEntity.setVersion(session.getVersion());
+        updateEntity.setStatus(FileSessionStatus.UPLOADED.getStatus());
+        this.updateById(updateEntity);
+    }
 }
