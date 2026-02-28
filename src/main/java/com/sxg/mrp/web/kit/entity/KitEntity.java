@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 套装号实体类
@@ -47,10 +48,22 @@ public class KitEntity extends BaseEntity {
     private LocalDate disableDate;
 
     /**
+     * 审批id
+     */
+    @TableField("approval_id")
+    private Long approvalId;
+
+    /**
      * 审批状态
      */
     @TableField("approval_status")
     private Integer approvalStatus;
+
+    /**
+     * 最新审批时间
+     */
+    @TableField("latest_approval_time")
+    private LocalDateTime latestApprovalTime;
 
     /**
      * 来源id

@@ -23,14 +23,14 @@ public class ApprovalEntity extends BaseEntity {
     /**
      * 业务审批id
      */
-    @TableField("biz_approval_id")
-    private Long bizApprovalId;
+    @TableField("biz_id")
+    private Long bizId;
 
     /**
      * 业务类型
      */
     @TableField("biz_type")
-    private String bizType;
+    private Integer bizType;
 
     /**
      * oa流程id
@@ -43,5 +43,11 @@ public class ApprovalEntity extends BaseEntity {
      */
     @TableField("approval_status")
     private Integer approvalStatus;
+
+    /**
+     * 备注
+     */
+    @TableField("remark")
+    private String remark;
 
 }

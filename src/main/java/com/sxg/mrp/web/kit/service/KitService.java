@@ -2,6 +2,7 @@ package com.sxg.mrp.web.kit.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
@@ -12,7 +13,7 @@ import jakarta.validation.Valid;
  * @author: jisai
  * @date: 2026/2/3 13:46
  */
-public interface KitService extends IService<KitEntity> {
+public interface KitService extends IService<KitEntity>, ApprovalStrategy {
 
     /**
      * 添加套装号

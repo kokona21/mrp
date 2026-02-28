@@ -6,6 +6,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.web.approval.enums.ApprovalBizType;
+import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
+import com.sxg.mrp.web.approval.form.ApprovalForm;
+import com.sxg.mrp.web.approval.service.ApprovalService;
+import com.sxg.mrp.web.approval.vo.ApprovalResult;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
@@ -51,6 +56,9 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
     @Resource
     private UserService userService;
 
+    @Resource
+    private ApprovalService approvalService;
+
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void addKit(KitAddForm kitAddForm) {
@@ -94,7 +102,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             detailEntities.add(detailEntity);
         }
         this.kitDetailService.saveBatch(detailEntities);
-
+        this.approvalKit(kitEntity, ApprovalOperateType.ADD);
     }
 
     /**
@@ -283,6 +291,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         List<KitDetailAddForm> details = updateForm.getDetails();
         if (details == null || details.isEmpty()) {
             this.kitDetailService.removeByKitId(id);
+            this.approvalKit(kitEntity, ApprovalOperateType.EDIT);
             return;
         }
         Set<String> kitDetailSet = new HashSet<>(details.size());
@@ -293,5 +302,25 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             }
         }
         this.kitDetailService.updateKitDetailByKitIdAndDetail(id, details);
+        this.approvalKit(kitEntity, ApprovalOperateType.EDIT);
+    }
+
+    /**
+     * 审批套装号
+     * @param kitEntity 套装号
+     */
+    private void approvalKit(KitEntity kitEntity, ApprovalOperateType operateType) {
+        Long kitId = kitEntity.getId();
+        ApprovalForm approvalForm = new ApprovalForm();
+        approvalForm.setBizId(kitId);
+        approvalForm.setOperateType(operateType);
+        approvalForm.setBizType(ApprovalBizType.KIT_MANAGEMENT);
+        ApprovalResult approvalResult = approvalService.saveBizApproval(approvalForm);
+        KitEntity updateEntity = new KitEntity();
+        updateEntity.setId(kitId);
+        updateEntity.setApprovalId(approvalResult.getApprovalId());
+        updateEntity.setApprovalStatus(approvalResult.getApprovalStatus().getCode());
+        updateEntity.setLatestApprovalTime(LocalDateTime.now());
+        this.updateById(updateEntity);
     }
 }
