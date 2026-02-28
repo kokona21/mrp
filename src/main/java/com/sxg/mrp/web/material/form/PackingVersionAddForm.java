@@ -25,11 +25,6 @@ public class PackingVersionAddForm implements Serializable {
     @NotNull(message = "包材物料id不能为空")
     private Long materialId;
 
-    @Schema(description = "包材版本名称")
-    @NotNull(message = "包材版本名称不能为空")
-    @Length(max = 30, message = "包材版本名称长度不能超过30个字符")
-    private String PackingVersionName;
-
     @Schema(description = "包材主版本号")
     @NotNull(message = "包材主版本号不能为空")
     @Max(value = 65535, message = "包材主版本号不能超过65535")
@@ -44,16 +39,20 @@ public class PackingVersionAddForm implements Serializable {
 
     @Schema(description = "套装号")
     @NotNull(message = "套装号不能为空")
-    @Min(value = 1, message = "套装号不能小于1")
+    @Min(value = 5, message = "套装号不能小于5")
     @Max(value = 65535, message = "套装号不能超过65535")
     private Integer setNumber;
 
     @Schema(description = "备注")
-    @Length(max = 60, message = "备注长度不能超过60个字符")
+    @Length(max = 200, message = "备注长度不能超过200个字符")
     private String remark;
 
-    @Schema(description = "变更描述")
-    private String changeDescription;
+    /**
+     * 描述
+     */
+    @Schema(description = "描述")
+    @Length(max = 500, message = "描述长度不能超过500个字符")
+    private String description;
 
     @Schema(description = "文件上传会话id")
     private Long fileSessionId;

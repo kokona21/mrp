@@ -7,6 +7,7 @@ import org.hibernate.validator.constraints.Length;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * @author: jisai
@@ -23,14 +24,32 @@ public class PackingVersionUpdateForm implements Serializable {
     @NotNull(message = "id不能为空")
     private Long id;
 
-    @Schema(description = "变更描述")
-    private String changeDescription;
+    /**
+     * 启用时间
+     */
+    @Schema(description = "启用时间")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @Schema(description = "停用时间")
+    private LocalDate disableDate;
+
+    /**
+     * 变更原因
+     */
+    @Schema(description = "变更原因")
+    private Long changeReason;
+
+    @Schema(description = "描述")
+    private String description;
 
     @Schema(description = "文件上传会话id")
     private Long fileSessionId;
 
     @Schema(description = "备注")
-    @Length(max = 60, message = "备注长度不能超过60个字符")
+    @Length(max = 200, message = "备注长度不能超过200个字符")
     private String remark;
 
 

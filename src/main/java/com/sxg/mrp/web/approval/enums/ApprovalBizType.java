@@ -16,6 +16,11 @@ public enum ApprovalBizType {
      */
     KIT_MANAGEMENT(1, KitService.class, "套装号管理"),
 
+    /**
+     * 包材版本管理
+     */
+    PACKING_VERSION_MANAGEMENT(2, KitService.class, "包材版本管理"),
+
     ;
 
     /**

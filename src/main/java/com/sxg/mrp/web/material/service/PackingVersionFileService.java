@@ -26,9 +26,9 @@ public interface PackingVersionFileService extends IService<PackingVersionFileEn
     List<Long> getFileIdsByPackingVersionId(Long packingVersionId);
 
     /**
-     * 删除包材版本文件关联关系
-     * @param packingVersionId 包材版本id
-     * @param fileId 文件id
+     * 更新包材版本文件关联关系(更新数据使用)
+     * @param packingVersionId 包材版本ID
+     * @param fileSessionId 文件上传会话ID
      */
-    void deletePackingVersionFile(Long packingVersionId, Long fileId);
+    void savePackingVersionFileForUpdate(Long packingVersionId, Long fileSessionId);
 }

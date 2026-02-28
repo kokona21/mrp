@@ -7,10 +7,16 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.utils.CglibBeanUtils;
+import com.sxg.mrp.web.approval.enums.ApprovalBizType;
+import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
+import com.sxg.mrp.web.approval.form.ApprovalForm;
+import com.sxg.mrp.web.approval.service.ApprovalService;
+import com.sxg.mrp.web.approval.vo.ApprovalResult;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.mapper.PackingVersionMapper;
+import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
@@ -24,6 +30,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +49,12 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Resource
     private PackingVersionChangeReasonService packingVersionChangeReasonService;
+
+    @Resource
+    private ApprovalService approvalService;
+
+    @Resource
+    private MaterialService materialService;
 
     /**
      * 包材版本变更预览
@@ -114,12 +128,27 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void addPackingVersion(PackingVersionAddForm addForm) {
+        Long materialId = addForm.getMaterialId();
+        // 验证物料是否是包材
+        boolean packing = materialService.isPacking(materialId);
+        if (!packing) {
+            throw new CommonException("请选择包材物料");
+        }
+        // 判断该包材是否已经被添加过包材版本
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.eq(PackingVersionEntity::getMaterialId, materialId);
+        queryWrapper.last("limit 1");
+        boolean exists = this.exists(queryWrapper);
+        if (exists) {
+            throw new CommonException("该包材已经添加过包材版本，请对现有包材版本进行编辑或升级");
+        }
         PackingVersionEntity versionEntity = CglibBeanUtils.copy(addForm, PackingVersionEntity::new);
         this.save(versionEntity);
         Long fileSessionId = addForm.getFileSessionId();
         if (fileSessionId != null) {
             packingVersionFileService.savePackingVersionFile(versionEntity.getId(), fileSessionId);
         }
+        this.approvalPackingVersion(versionEntity, ApprovalOperateType.ADD);
     }
 
     @Override
@@ -130,25 +159,46 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (packingVersionEntity == null) {
             throw new CommonException("包材版本不存在，无法更新");
         }
-        String remark = updateForm.getRemark();
         PackingVersionEntity updateEntity = new PackingVersionEntity();
         updateEntity.setId(id);
         updateEntity.setVersion(packingVersionEntity.getVersion());
         boolean update = false;
+        // 启用时间
+        LocalDate enableDate = updateForm.getEnableDate();
+        if (enableDate != null && !enableDate.isEqual(packingVersionEntity.getEnableDate())) {
+            updateEntity.setEnableDate(enableDate);
+            update = true;
+        }
+        //停用时间
+        LocalDate disableDate = updateForm.getDisableDate();
+        if (disableDate != null && !disableDate.isEqual(packingVersionEntity.getDisableDate())) {
+            updateEntity.setDisableDate(disableDate);
+            update = true;
+        }
+        //变更原因
+        Long changeReason = updateForm.getChangeReason();
+        if (changeReason != null && !changeReason.equals(packingVersionEntity.getChangeReason())) {
+            updateEntity.setChangeReason(changeReason);
+            update = true;
+        }
+        // 备注
+        String remark = updateForm.getRemark();
         if (!StringUtils.equals(remark, packingVersionEntity.getRemark())) {
             updateEntity.setRemark(remark);
             update = true;
         }
-        if (!StringUtils.equals(packingVersionEntity.getChangeDescription(), updateEntity.getChangeDescription())) {
-            updateEntity.setChangeDescription(updateForm.getChangeDescription());
+        //描述
+        if (!StringUtils.equals(packingVersionEntity.getDescription(), updateEntity.getDescription())) {
+            updateEntity.setDescription(updateForm.getDescription());
             update = true;
         }
         if (update) {
             this.updateById(updateEntity);
         }
         if (updateForm.getFileSessionId() != null) {
-            packingVersionFileService.savePackingVersionFile(id, updateForm.getFileSessionId());
+            packingVersionFileService.savePackingVersionFileForUpdate(id, updateForm.getFileSessionId());
         }
+        this.approvalPackingVersion(updateEntity, ApprovalOperateType.EDIT);
     }
 
     /**
@@ -195,17 +245,23 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     }
 
     /**
-     * 删除包材版本文件
-     * @param packingVersionId 包材版本id
-     * @param fileId 文件id
+      * 审批包材版本
+     * 目前是自动审批通过，不调用OA
+     * @param packingVersionEntity 包材版本实体
+     * @param operateType 审批操作类型
      */
-    @Override
-    @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void deletePackingVersionFile(Long packingVersionId, Long fileId) {
-        boolean exists = this.lambdaQuery().eq(PackingVersionEntity::getId, packingVersionId).exists();
-        if (!exists) {
-            throw new CommonException("包材版本不存在，无法删除文件");
-        }
-        packingVersionFileService.deletePackingVersionFile(packingVersionId, fileId);
+    private void approvalPackingVersion(PackingVersionEntity packingVersionEntity, ApprovalOperateType operateType) {
+        Long id = packingVersionEntity.getId();
+        ApprovalForm approvalForm = new ApprovalForm();
+        approvalForm.setBizId(id);
+        approvalForm.setOperateType(operateType);
+        approvalForm.setBizType(ApprovalBizType.PACKING_VERSION_MANAGEMENT);
+        ApprovalResult approvalResult = approvalService.saveBizApproval(approvalForm);
+        PackingVersionEntity updateEntity = new PackingVersionEntity();
+        updateEntity.setId(id);
+        updateEntity.setApprovalId(approvalResult.getApprovalId());
+        updateEntity.setApprovalStatus(approvalResult.getApprovalStatus().getCode());
+        updateEntity.setLatestApprovalTime(LocalDateTime.now());
+        this.updateById(updateEntity);
     }
 }

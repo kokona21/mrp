@@ -64,10 +64,12 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
     public void saveKitFileForUpdate(Long kitId, Long fileSessionId) {
         List<Long> addFilesIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.NEW);
         List<Long> deleteFilesIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.DELETE);
-        LambdaQueryWrapper<KitFileEntity> queryWrapper = Wrappers.lambdaQuery(KitFileEntity.class);
-        queryWrapper.eq(KitFileEntity::getKitId, kitId);
-        queryWrapper.in(KitFileEntity::getFileId, deleteFilesIds);
-        this.remove(queryWrapper);
+        if (deleteFilesIds != null && !deleteFilesIds.isEmpty()) {
+            LambdaQueryWrapper<KitFileEntity> queryWrapper = Wrappers.lambdaQuery(KitFileEntity.class);
+            queryWrapper.eq(KitFileEntity::getKitId, kitId);
+            queryWrapper.in(KitFileEntity::getFileId, deleteFilesIds);
+            this.remove(queryWrapper);
+        }
         if (addFilesIds != null && !addFilesIds.isEmpty()) {
             List<KitFileEntity> kitFileEntityList = new ArrayList<>(addFilesIds.size());
             for (Long fileId : addFilesIds) {
@@ -78,5 +80,6 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
             }
             this.saveBatch(kitFileEntityList);
         }
+        fileSessionService.completeFileSession(fileSessionId);
     }
 }

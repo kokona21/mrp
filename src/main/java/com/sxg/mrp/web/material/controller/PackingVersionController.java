@@ -3,6 +3,7 @@ package com.sxg.mrp.web.material.controller;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.aop.annotation.OperateLock;
+import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
@@ -15,6 +16,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +29,7 @@ import java.util.List;
  * @author: jisai
  * @date: 2025/11/6 14:25
  */
+@Slf4j
 @RestController
 @RequestMapping("/packingVersion")
 @Tag(name = "包材版本相关接口", description = "包材版本相关接口")
@@ -35,11 +41,19 @@ public class PackingVersionController {
     @Resource
     private PackingVersionChangeReasonService packingVersionChangeReasonService;
 
-    @Operation(summary = "预览包材版本变更")
+    @Operation(summary = "预览包材版本变更(包材版本变更第一步)")
     @PostMapping("/previewPackingVersionChange")
     @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更", startStep = true)
     public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
         return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
+    }
+
+    @Operation(summary = "预览包材版本变更涉及到的BOM和产品(包材版本变更第二步)")
+    @PostMapping("/previewPackingVersionChangeInvolveBomAndProduct")
+    @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更涉及到的BOM和产品")
+    public void previewPackingVersionChangeInvolveBomAndProduct(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+        log.info("previewPackingVersionChangeInvolveBomAndProduct:{}", packingVersionChangePreviewForm);
+        //packingVersionService.previewPackingVersionChangeInvolveBomAndProduct(packingVersionChangePreviewForm);
     }
 
     @GetMapping("/getPackingVersionByPage")
@@ -58,18 +72,6 @@ public class PackingVersionController {
     @Operation(summary = "更新包材版本号", description = "更新包材版本号")
     public void updatePackingVersion(@Valid @RequestBody PackingVersionUpdateForm updateForm) {
         packingVersionService.updatePackingVersion(updateForm);
-    }
-
-    @GetMapping("/getLevelOneChangeReason")
-    @Operation(summary = "获取一级变更原因列表", description = "获取一级变更原因列表")
-    public List<PackingVersionChangeReasonVO> getLevelOneChangeReason() {
-        return packingVersionChangeReasonService.getLevelOneChangeReason();
-    }
-
-    @GetMapping("/getChangeReasonByParentId")
-    @Operation(summary = "根据父级ID获取变更原因列表", description = "根据父级ID获取变更原因列表")
-    public List<PackingVersionChangeReasonVO> getChangeReasonByParentId(@RequestParam("parentId") @Schema(description = "父级id") Long parentId) {
-        return packingVersionChangeReasonService.getByParentId(parentId);
     }
 
     @GetMapping("/validatePackingVersionAvailable/{packingMaterialId}")
@@ -94,14 +96,14 @@ public class PackingVersionController {
         return packingVersionService.getPackingVersionDetail(packingVersionId);
     }
 
-    @PostMapping("/deletePackingVersionFile/{packingVersionId}/{fileId}")
-    @Operation(summary = "删除包材版本文件", description = "删除包材版本文件")
-    public void deletePackingVersionFile(@PathVariable("packingVersionId") @Schema(description = "包材版本id") Long packingVersionId, @PathVariable("fileId") @Schema(description = "文件id") Long fileId) {
-        if (packingVersionId == null || fileId == null) {
-            throw new CommonException("参数不能为空");
+    @GetMapping("/getChangeReasonByChangeType")
+    @Operation(summary = "根据变更类型获取包材版本变更原因", description = "根据变更类型获取包材版本变更原因")
+    public List<PackingVersionChangeReasonVO> getChangeReasonByChangeType(@Schema(description = "变更类型 1：套装号 2：主版本号 3：子版本号") @NotNull(message = "变更类型不能为空") @Min(value = 1, message = "变更类型不合法")  @Max(value = 3, message = "变更类型不合法") Integer changeType) {
+        boolean isValidate = PackingChangeType.validateCode(changeType);
+        if (!isValidate) {
+            throw new CommonException("变更类型不合法");
         }
-        packingVersionService.deletePackingVersionFile(packingVersionId, fileId);
+        return packingVersionChangeReasonService.getChangeReasonByChangeType(changeType);
     }
-
 
 }

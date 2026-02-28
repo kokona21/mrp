@@ -302,6 +302,11 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 
+    /**
+     * 判断是否是产成品
+     * @param materialId 物料ID
+     * @return 是否是产成品
+     */
     @Override
     public boolean isProduction(Long materialId) {
         LambdaQueryWrapper<MaterialEntity> queryWrapper = Wrappers.lambdaQuery(MaterialEntity.class);
@@ -315,6 +320,11 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         return false;
     }
 
+    /**
+     * 判断是否是所有包材
+     * @param materialIds 物料ID列表
+     * @return 是否是所有包材
+     */
     @Override
     public boolean isAllPacking(List<Long> materialIds) {
         if (materialIds == null || materialIds.isEmpty()) {
@@ -327,5 +337,23 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
         List<String> materialTypeCodes = materialTypeService.getMaterialTypeCodeByIds(materialEntities.stream().map(MaterialEntity::getMaterialType).distinct().toList());
         String packagingCode = MaterialBaseTypeCode.PACKAGING.getCode();
         return materialTypeCodes.stream().allMatch(code -> code.startsWith(packagingCode));
+    }
+
+    /**
+     * 判断是否是包材
+     * @param materialId 物料ID
+     * @return 是否是包材
+     */
+    @Override
+    public boolean isPacking(Long materialId) {
+        LambdaQueryWrapper<MaterialEntity> queryWrapper = Wrappers.lambdaQuery(MaterialEntity.class);
+        queryWrapper.select(MaterialEntity::getMaterialType);
+        queryWrapper.eq(MaterialEntity::getId, materialId);
+        MaterialEntity materialEntity = this.getOne(queryWrapper, false);
+        if (materialEntity != null && materialEntity.getMaterialType() != null) {
+            String materialTypeCOde = materialTypeService.getMaterialTypeCodeById(materialEntity.getMaterialType());
+            return StringUtils.startsWith(materialTypeCOde, MaterialBaseTypeCode.PACKAGING.getCode());
+        }
+        return false;
     }
 }

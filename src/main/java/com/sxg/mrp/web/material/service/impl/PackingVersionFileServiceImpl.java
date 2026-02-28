@@ -65,16 +65,31 @@ public class PackingVersionFileServiceImpl extends ServiceImpl<PackingVersionFil
     }
 
     /**
-     * 删除包材版本文件关联关系
-     * @param packingVersionId 包材版本id
-     * @param fileId 文件id
+     * 更新包材版本文件关联关系(更新数据使用)
+     * @param packingVersionId 包材版本ID
+     * @param fileSessionId 文件上传会话ID
      */
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void deletePackingVersionFile(Long packingVersionId, Long fileId) {
-        LambdaQueryWrapper<PackingVersionFileEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionFileEntity.class);
-        queryWrapper.eq(PackingVersionFileEntity::getPackingVersionId, packingVersionId);
-        queryWrapper.eq(PackingVersionFileEntity::getFileId, fileId);
-        this.remove(queryWrapper);
+    public void savePackingVersionFileForUpdate(Long packingVersionId, Long fileSessionId) {
+        List<Long> addFileIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.NEW);
+        List<Long> deleteFileIds = fileTempService.getFileIdBySessionIdAndOperateType(fileSessionId, FileOperateType.DELETE);
+        if (deleteFileIds != null && !deleteFileIds.isEmpty()) {
+            LambdaQueryWrapper<PackingVersionFileEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionFileEntity.class);
+            queryWrapper.eq(PackingVersionFileEntity::getPackingVersionId, packingVersionId);
+            queryWrapper.in(PackingVersionFileEntity::getFileId, deleteFileIds);
+            this.remove(queryWrapper);
+        }
+        if (addFileIds != null && !addFileIds.isEmpty()) {
+            List<PackingVersionFileEntity> packingVersionFileEntityList = new ArrayList<>(addFileIds.size());
+            for (Long fileId : addFileIds) {
+                PackingVersionFileEntity packingVersionFileEntity = new PackingVersionFileEntity();
+                packingVersionFileEntity.setPackingVersionId(packingVersionId);
+                packingVersionFileEntity.setFileId(fileId);
+                packingVersionFileEntityList.add(packingVersionFileEntity);
+            }
+            this.saveBatch(packingVersionFileEntityList);
+        }
+        fileSessionService.completeFileSession(fileSessionId);
     }
 }

@@ -67,6 +67,14 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         if (!isProduction) {
             throw new CommonException("非产成品物料不能添加套装号");
         }
+        //校验该产成品是否存在过套装号记录
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.eq(KitEntity::getMaterialId, materialId);
+        queryWrapper.last("limit 1");
+        long count = this.count(queryWrapper);
+        if (count > 0) {
+            throw new CommonException("该产成品已存在套装号记录,请从现有套装号中升级或编辑");
+        }
         List<KitDetailAddForm> details = kitAddForm.getDetails();
         Set<String> kitDetailSet = new HashSet<>(details.size());
         for (KitDetailAddForm detail : details) {

@@ -22,27 +22,6 @@ import java.util.stream.Collectors;
 public class PackingVersionChangeReasonServiceImpl extends ServiceImpl<PackingVersionChangeReasonMapper, PackingVersionChangeReasonEntity> implements PackingVersionChangeReasonService {
 
     /**
-     * 获取一级变更原因列表
-     * @return 一级变更原因列表
-     */
-    @Override
-    public List<PackingVersionChangeReasonVO> getLevelOneChangeReason() {
-        List<PackingVersionChangeReasonEntity> reasonEntityList = this.lambdaQuery().eq(PackingVersionChangeReasonEntity::getLevel, 1).list();
-        return CglibBeanUtils.copyList(reasonEntityList, PackingVersionChangeReasonVO::new);
-    }
-
-    /**
-     * 根据父级id获取变更原因列表
-     * @param parentId 父级id
-     * @return 变更原因列表
-     */
-    @Override
-    public List<PackingVersionChangeReasonVO> getByParentId(Long parentId) {
-        List<PackingVersionChangeReasonEntity> reasonEntityList = this.lambdaQuery().eq(PackingVersionChangeReasonEntity::getParentId, parentId).list();
-        return CglibBeanUtils.copyList(reasonEntityList, PackingVersionChangeReasonVO::new);
-    }
-
-    /**
      * 根据变更原因id列表获取变更原因Map
      * @param changeIds 变更原因id列表
      * @return 变更原因id -> name Map
@@ -51,5 +30,16 @@ public class PackingVersionChangeReasonServiceImpl extends ServiceImpl<PackingVe
     public Map<Long, String> getChangeReasonMapByIds(List<Long> changeIds) {
         List<PackingVersionChangeReasonEntity> reasonEntityList = this.lambdaQuery().in(PackingVersionChangeReasonEntity::getId, changeIds).list();
         return reasonEntityList.stream().collect(Collectors.toMap(PackingVersionChangeReasonEntity::getId, PackingVersionChangeReasonEntity::getName, (v1, v2) -> v2));
+    }
+
+    /**
+     * 根据变更类型获取变更原因列表
+     * @param changeType 变更类型
+     * @return 变更原因列表
+     */
+    @Override
+    public List<PackingVersionChangeReasonVO> getChangeReasonByChangeType(Integer changeType) {
+        List<PackingVersionChangeReasonEntity> reasonEntityList = this.lambdaQuery().eq(PackingVersionChangeReasonEntity::getChangeType, changeType).list();
+        return CglibBeanUtils.copyList(reasonEntityList, PackingVersionChangeReasonVO::new);
     }
 }

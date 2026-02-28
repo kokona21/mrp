@@ -67,4 +67,9 @@ public interface MaterialService extends IService<MaterialEntity> {
      * @return 是否全是包材
      */
     boolean isAllPacking(List<Long> materialIds);
+
+    /**
+     * 判断物料是否是包材
+     */
+    boolean isPacking(Long materialId);
 }

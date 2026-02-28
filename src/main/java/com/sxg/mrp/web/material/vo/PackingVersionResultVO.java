@@ -6,6 +6,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * @author: jisai
@@ -17,7 +18,6 @@ public class PackingVersionResultVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -1386931707652843481L;
-
 
     /**
      * 包材版本id
@@ -60,6 +60,18 @@ public class PackingVersionResultVO implements Serializable {
      */
     @Schema(description = "套装号")
     private Integer setNumber;
+
+    /**
+     * 启用时间
+     */
+    @Schema(description = "启用时间")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @Schema(description = "停用时间")
+    private LocalDate disableDate;
 
     /**
      * 备注

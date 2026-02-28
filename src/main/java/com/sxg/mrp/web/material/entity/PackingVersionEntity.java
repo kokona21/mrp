@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 包材及包材版本实体类
@@ -59,6 +60,24 @@ public class PackingVersionEntity extends BaseEntity {
     private LocalDate disableDate;
 
     /**
+     * 审批id
+     */
+    @TableField("approval_id")
+    private Long approvalId;
+
+    /**
+     * 审批状态
+     */
+    @TableField("approval_status")
+    private Integer approvalStatus;
+
+    /**
+     * 最新审批时间
+     */
+    @TableField("latest_approval_time")
+    private LocalDateTime latestApprovalTime;
+
+    /**
      * 变更类型 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更
      */
     @TableField("change_type")
@@ -71,16 +90,16 @@ public class PackingVersionEntity extends BaseEntity {
     private Long changeReason;
 
     /**
-     * 变更描述
-     */
-    @TableField("change_description")
-    private String changeDescription;
-
-    /**
      * 从哪个版本变更而来
      */
     @TableField("from_version_id")
     private Long fromVersionId;
+
+    /**
+     * 描述
+     */
+    @TableField("description")
+    private String description;
 
     /**
      * 备注

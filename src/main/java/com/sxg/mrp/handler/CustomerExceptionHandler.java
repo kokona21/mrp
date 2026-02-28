@@ -34,7 +34,7 @@ public class CustomerExceptionHandler extends GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<?> handleMaxUploadSizeExceededException() {
-        return Result.fail("上传文件需小于100M");
+        return Result.fail("上传文件需小于200M");
     }
 
     @ResponseStatus(HttpStatus.FORBIDDEN)

@@ -22,7 +22,4 @@ public class PackingVersionChangeReasonVO implements Serializable {
 
     @Schema(description = "变更原因名称")
     private String name;
-
-    @Schema(description = "变更原因等级 1：一级 2：二级 3：三级")
-    private Integer level;
 }

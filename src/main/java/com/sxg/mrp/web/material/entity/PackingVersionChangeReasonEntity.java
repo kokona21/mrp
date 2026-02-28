@@ -28,14 +28,9 @@ public class PackingVersionChangeReasonEntity extends BaseEntity {
     private String name;
 
     /**
-     * 变更原因等级 1：一级 2：二级 3：三级
+     * 对应的变更类型
+     * 1:套装号变更 2：包材主版本号变更 3：包材子版本号变更
      */
     @TableField("level")
-    private Integer level;
-
-    /**
-     * 父级id
-     */
-    @TableField("parent_id")
-    private Long parentId;
+    private Integer changeType;
 }
