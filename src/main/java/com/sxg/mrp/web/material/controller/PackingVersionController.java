@@ -7,10 +7,7 @@ import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
-import com.sxg.mrp.web.material.vo.PackingVersionChangeReasonVO;
-import com.sxg.mrp.web.material.vo.PackingVersionDetailVO;
-import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
-import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
+import com.sxg.mrp.web.material.vo.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,16 +41,15 @@ public class PackingVersionController {
     @Operation(summary = "预览包材版本变更(包材版本变更第一步)")
     @PostMapping("/previewPackingVersionChange")
     @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更", startStep = true)
-    public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+    public PackingVersionPreviewChangeVO previewPackingVersionChange(@Valid @RequestBody PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
         return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
     }
 
     @Operation(summary = "预览包材版本变更涉及到的BOM和产品(包材版本变更第二步)")
     @PostMapping("/previewPackingVersionChangeInvolveBomAndProduct")
     @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更涉及到的BOM和产品")
-    public void previewPackingVersionChangeInvolveBomAndProduct(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
-        log.info("previewPackingVersionChangeInvolveBomAndProduct:{}", packingVersionChangePreviewForm);
-        //packingVersionService.previewPackingVersionChangeInvolveBomAndProduct(packingVersionChangePreviewForm);
+    public InvolveVO previewPackingVersionChangeInvolveBomAndProduct(@Valid @RequestBody PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+        return packingVersionService.previewPackingVersionChangeInvolveBomAndProduct(packingVersionChangePreviewForm);
     }
 
     @GetMapping("/getPackingVersionByPage")

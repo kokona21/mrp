@@ -56,5 +56,9 @@ public enum PackingChangeType {
         return codeMap.containsKey(code);
     }
 
+    public static PackingChangeType of(Integer code) {
+        return codeMap.get(code);
+    }
+
 
 }

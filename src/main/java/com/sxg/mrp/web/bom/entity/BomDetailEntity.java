@@ -30,14 +30,14 @@ public class BomDetailEntity extends BaseEntity {
     /**
      * packing_material_id
      */
-    @TableField("packing_material_id")
-    private Long packingMaterialId;
+    @TableField("material_id")
+    private Long materialId;
 
     /**
      * 包材版本
      */
-    @TableField("packing_version_id")
-    private Long packingVersionId;
+    @TableField("version_id")
+    private Long versionId;
 
     /**
      * 父件数量

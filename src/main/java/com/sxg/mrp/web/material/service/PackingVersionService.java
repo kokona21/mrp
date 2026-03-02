@@ -4,9 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.form.*;
-import com.sxg.mrp.web.material.vo.PackingVersionDetailVO;
-import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
-import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
+import com.sxg.mrp.web.material.vo.*;
 import jakarta.validation.Valid;
 
 /**
@@ -62,4 +60,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity> {
      * @return 包材版本详情VO
      */
     PackingVersionDetailVO getPackingVersionDetail(Long packingVersionId);
+
+    /**
+     * 预览包材版本变更涉及的BOM和产品
+     * @param packingVersionChangePreviewForm 包材变更表单
+     * @return 涉及的BOM和产品VO
+     */
+    InvolveVO previewPackingVersionChangeInvolveBomAndProduct(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm);
 }

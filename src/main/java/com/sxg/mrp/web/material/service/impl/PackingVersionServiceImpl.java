@@ -20,10 +20,7 @@ import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
 import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
-import com.sxg.mrp.web.material.vo.IdCountVO;
-import com.sxg.mrp.web.material.vo.PackingVersionDetailVO;
-import com.sxg.mrp.web.material.vo.PackingVersionPreviewChangeVO;
-import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
+import com.sxg.mrp.web.material.vo.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -263,5 +260,33 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         updateEntity.setApprovalStatus(approvalResult.getApprovalStatus().getCode());
         updateEntity.setLatestApprovalTime(LocalDateTime.now());
         this.updateById(updateEntity);
+    }
+
+    /**
+     * 预览包材版本变更涉及的BOM和产成品
+     * @param packingVersionChangePreviewForm 包材版本变更预览表单
+     * @return 包材版本变更涉及的BOM和产成品
+     */
+    @Override
+    public InvolveVO previewPackingVersionChangeInvolveBomAndProduct(PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
+        Integer changeType = packingVersionChangePreviewForm.getChangeType();
+        boolean isValidate = PackingChangeType.validateCode(changeType);
+        if (!isValidate) {
+            throw new CommonException("变更类型不合法");
+        }
+        Long packingVersionId = packingVersionChangePreviewForm.getPackingVersionId();
+        PackingVersionEntity versionEntity = this.getById(packingVersionId);
+        if (versionEntity == null) {
+            throw new CommonException("包材版本不存在");
+        }
+        InvolveVO result = new InvolveVO();
+        int productCount = 0;
+        int bomCount = 0;
+        PackingChangeType packingChangeType = PackingChangeType.of(changeType);
+        log.info("变更类型：{}", packingChangeType.getName());
+
+        result.setBomCount(bomCount);
+        result.setProductCount(productCount);
+        return result;
     }
 }

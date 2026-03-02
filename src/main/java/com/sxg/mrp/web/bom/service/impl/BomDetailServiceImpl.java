@@ -42,8 +42,8 @@ public class BomDetailServiceImpl extends ServiceImpl<BomDetailMapper, BomDetail
         Set<Long> materialIdSet = new HashSet<>();
         Set<Long> packingVersionIdSet = new HashSet<>();
         bomDetailEntityList.forEach(bomDetailEntity -> {
-            materialIdSet.add(bomDetailEntity.getPackingMaterialId());
-            packingVersionIdSet.add(bomDetailEntity.getPackingVersionId());
+            materialIdSet.add(bomDetailEntity.getMaterialId());
+            packingVersionIdSet.add(bomDetailEntity.getVersionId());
         });
         List<MaterialEntity> materialEntityList = materialService.listByIds(materialIdSet);
         List<PackingVersionEntity> packingVersionEntityList = packingVersionService.listByIds(packingVersionIdSet);
@@ -51,8 +51,8 @@ public class BomDetailServiceImpl extends ServiceImpl<BomDetailMapper, BomDetail
         Map<Long, PackingVersionEntity> packingVersionIdMap = packingVersionEntityList.stream().collect(Collectors.toMap(PackingVersionEntity::getId, Function.identity(), (v1, v2) -> v2));
         List<BomDetailVO> result = new ArrayList<>(bomDetailEntityList.size());
         bomDetailEntityList.forEach(item -> {
-            Long packingMaterialId = item.getPackingMaterialId();
-            Long packingVersionId = item.getPackingVersionId();
+            Long packingMaterialId = item.getMaterialId();
+            Long packingVersionId = item.getVersionId();
             MaterialEntity materialEntity = materialIdMap.get(packingMaterialId);
             PackingVersionEntity packingVersionEntity = packingVersionIdMap.get(packingVersionId);
             BomDetailVO bomDetailVO = new BomDetailVO();

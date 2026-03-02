@@ -40,12 +40,6 @@ public class BomEntity extends BaseEntity {
     private Long storageOrgId;
 
     /**
-     * 状态 0:待启用 1：启用 2：停用
-     */
-    @TableField("status")
-    private Integer status;
-
-    /**
      * 主版本号
      */
     @TableField("main_version")

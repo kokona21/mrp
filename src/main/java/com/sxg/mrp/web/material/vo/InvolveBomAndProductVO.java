@@ -5,7 +5,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 关联的bom和产成品信息
@@ -18,18 +18,6 @@ public class InvolveBomAndProductVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -4558109482477977293L;
-
-    /**
-     * bom 主版本号
-     */
-    @Schema(description = "bom 主版本号")
-    private Integer bomMainVersion;
-
-    /**
-     * bom 子版本号
-     */
-    @Schema(description = "bom 子版本号")
-    private Integer bomSubVersion;
 
     /**
      * 物料编码
@@ -50,22 +38,9 @@ public class InvolveBomAndProductVO implements Serializable {
     private String materialSpec;
 
     /**
-     * bom版本生效日期
+     * bom信息
      */
-    @Schema(description = "bom版本生效日期")
-    private LocalDate bomEffectiveDate;
-
-    /**
-     * bom 新主版本号
-     */
-    @Schema(description = "bom新主版本号")
-    private Integer newBomMainVersion;
-
-    /**
-     * bom 新子版本号
-     */
-    @Schema(description = "bom新子版本号")
-    private Integer newBomSubVersion;
-
+    @Schema(description = "bom信息")
+    private List<InvolveBomVO> bomList;
 
 }
