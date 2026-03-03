@@ -7,9 +7,12 @@ import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.vo.BomVO;
 import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
+import com.sxg.mrp.web.material.vo.InvolveBomVO;
+import com.sxg.mrp.web.material.vo.MaterialBomIdVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -34,4 +37,25 @@ public interface BomMapper extends BaseMapper<BomEntity> {
      * @return 历史BOM列表
      */
     List<HistoryBomVO> selectHistoryBomByMaterialAndCreated(@Param("materialId") Long materialId, @Param("created") LocalDateTime created);
+
+    /**
+     * 根据包材版本id查询产成品id和bomid
+     * @param packingVersionId 包材版本id
+     * @return 物料 bom Id 值对象集合
+     */
+    List<MaterialBomIdVO> selectMaterialBomByPackingVersionId(@Param("packingVersionId") Long packingVersionId);
+
+    /**
+     * 根据产成品id集合查询BOM信息
+      * @param materialIds 产成品id集合
+     * @return BOM信息列表
+     */
+    List<InvolveBomVO> selectBomByMaterialIds(@Param("materialIds") Collection<Long> materialIds);
+
+    /**
+     * 根据包材版本id查询产成品id集合
+     * @param packingVersionId 包材版本id
+     * @return 产成品id集合
+     */
+    List<Long> selectMaterialByPackingVersionId(@Param("packingVersionId") Long packingVersionId);
 }

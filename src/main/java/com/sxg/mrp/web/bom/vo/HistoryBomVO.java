@@ -55,5 +55,5 @@ public class HistoryBomVO implements Serializable {
      * 启用日期
      */
     @Schema(description = "启用日期")
-    private LocalDate effectiveDate;
+    private LocalDate enableDate;
 }

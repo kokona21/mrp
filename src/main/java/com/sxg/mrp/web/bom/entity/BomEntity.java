@@ -2,6 +2,7 @@ package com.sxg.mrp.web.bom.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mybatisplus.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -34,12 +35,6 @@ public class BomEntity extends BaseEntity {
     private Long materialId;
 
     /**
-     * 库存组织id
-     */
-    @TableField("storage_org_id")
-    private Long storageOrgId;
-
-    /**
      * 主版本号
      */
     @TableField("main_version")
@@ -52,22 +47,41 @@ public class BomEntity extends BaseEntity {
     private Integer subVersion;
 
     /**
-     * bom 描述
+     * 套装id
      */
-    @TableField("description")
-    private String description;
+    @TableField("kit_id")
+    private Long kitId;
 
     /**
      * 生效日期(当天的00:00:00生效)
      */
-    @TableField("effective_date")
-    private LocalDate effectiveDate;
+    @TableField("enable_date")
+    private LocalDate enableDate;
 
     /**
      * 失效日期(当天的23:59:59失效)
      */
-    @TableField("expiry_date")
-    private LocalDate expiryDate;
+    @TableField("disable_date")
+    private LocalDate disableDate;
 
+    /**
+     * 启用状态 <br />
+     * 此字段为冗余字段，用于快速查询,实际在升级或者引用时，均会重新计算 <br />
+     * 1.待启用 2.已启用 3.已停用 <br />
+     * 详见：{@link EnableStaus}
+     */
+    @TableField("enable_status")
+    private Integer enableStatus;
 
+    /**
+     * 来源id（从哪个bom升级而来）
+     */
+    @TableField("from_id")
+    private Long fromId;
+
+    /**
+     * bom 描述
+     */
+    @TableField("description")
+    private String description;
 }

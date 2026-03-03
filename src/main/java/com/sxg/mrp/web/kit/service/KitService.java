@@ -5,6 +5,7 @@ import com.sxg.common.PageResult;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
+import com.sxg.mrp.web.kit.vo.KitNextAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import jakarta.validation.Valid;
@@ -64,4 +65,11 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy {
      * @param updateForm 套装号信息
      */
     void updateKit(@Valid KitUpdateForm updateForm);
+
+    /**
+     * 获取套装号下一个可用版本
+     * @param kitId 套装号id
+     * @return 套装号下一个可用版本
+     */
+    KitNextAvailableVersionVO getKitNextAvailableVersion(Long kitId);
 }

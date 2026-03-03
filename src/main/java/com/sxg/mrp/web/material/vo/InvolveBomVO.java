@@ -1,6 +1,5 @@
 package com.sxg.mrp.web.material.vo;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -39,14 +38,14 @@ public class InvolveBomVO implements Serializable {
     /**
      * 生效日期(当天的00:00:00生效)
      */
-    @TableField("effective_date")
-    private LocalDate effectiveDate;
+    @Schema(description = "生效日期")
+    private LocalDate enableDate;
 
     /**
      * 失效日期(当天的23:59:59失效)
      */
-    @TableField("expiry_date")
-    private LocalDate expiryDate;
+    @Schema(description = "失效日期")
+    private LocalDate disableDate;
 
     /**
      * 新主版本号

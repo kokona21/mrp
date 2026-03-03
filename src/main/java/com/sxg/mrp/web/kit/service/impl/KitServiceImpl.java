@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
@@ -19,6 +20,7 @@ import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
+import com.sxg.mrp.web.kit.vo.KitNextAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
@@ -94,6 +96,9 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         KitEntity kitEntity = new KitEntity();
         kitEntity.setMaterialId(materialId);
         kitEntity.setKitNumber(kitAddForm.getKitNumber());
+        kitEntity.setEnableDate(kitAddForm.getEnableDate());
+        kitEntity.setDisableDate(kitAddForm.getDisableDate());
+        kitEntity.setEnableStatus(EnableStaus.calculateStatus(kitAddForm.getEnableDate(), kitAddForm.getDisableDate()).getCode());
         kitEntity.setDescription(kitAddForm.getDescription());
         this.save(kitEntity);
         Long kitId = kitEntity.getId();
@@ -330,5 +335,58 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         updateEntity.setApprovalStatus(approvalResult.getApprovalStatus().getCode());
         updateEntity.setLatestApprovalTime(LocalDateTime.now());
         this.updateById(updateEntity);
+    }
+
+    /**
+     * 获取套装号下一个可用版本
+     * 可用的版本：
+     * 1.未启用（待启用）的版本
+     * 2.已启用的版本
+     * @param kitId 套装号ID
+     * @return 套装号下一个可用版本
+     */
+    @Override
+    public KitNextAvailableVersionVO getKitNextAvailableVersion(Long kitId) {
+        List<KitEntity> availableVersions = new ArrayList<>();
+        this.getNextAvailableVersion(kitId, availableVersions);
+        if (availableVersions.isEmpty()) {
+            return null;
+        }
+        // todo 待定，如果有多个可用的版本，如何选择
+        return null;
+    }
+
+    /**
+     * 获取套装号下一个可用版本
+     * （1）待启用：启用时间为空 OR 启用时间 > 当前时间
+     * （2）已启用：启用时间 ≤ 当前时间 AND（停用时间为空 OR 停用时间 > 当前时间）
+     * （3）已停用：停用时间 ≤ 当前时间（不论启用时间是否为空）
+     * @param kitId 套装号ID
+     * @param availableVersions 可用的版本列表
+     */
+    private void getNextAvailableVersion(Long kitId, List<KitEntity> availableVersions) {
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.eq(KitEntity::getFromId, kitId);
+        List<KitEntity> kitEntityList = this.list(queryWrapper);
+    //    过滤可用的
+        List<KitEntity> availableKitEntityList = new ArrayList<>();
+        List<KitEntity> unavailableKitEntityList = new ArrayList<>();
+        for (KitEntity kitEntity : kitEntityList) {
+            LocalDate enableDate = kitEntity.getEnableDate();
+            LocalDate disableDate = kitEntity.getDisableDate();
+            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
+            if (enableStaus == EnableStaus.WAIT_ENABLE || enableStaus == EnableStaus.ENABLE) {
+                availableKitEntityList.add(kitEntity);
+            } else {
+                unavailableKitEntityList.add(kitEntity);
+            }
+        }
+        if (!availableKitEntityList.isEmpty()) {
+            availableVersions.addAll(availableKitEntityList);
+            return;
+        }
+        for (KitEntity kitEntity : unavailableKitEntityList) {
+            this.getNextAvailableVersion(kitEntity.getId(), availableVersions);
+        }
     }
 }

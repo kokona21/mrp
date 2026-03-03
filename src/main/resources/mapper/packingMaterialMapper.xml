@@ -8,7 +8,7 @@
         select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.remark, a.change_type as changeType, a.change_reason as changeReason,
         b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec
         from packing_version a left join material b on a.material_id = b.id
-        left join bom_detail d on a.material_id = d.packing_material_id and a.id = d.packing_version_id
+        left join bom_detail d on a.material_id = d.material_id and a.id = d.version_id
         left join bom e on d.bom_id = e.id
         <where>
             <if test="materialCode != null and materialCode != ''">
@@ -28,7 +28,7 @@
     <select id="countProductReferenceTimes" resultType="com.sxg.mrp.web.material.vo.IdCountVO">
         select c.id, count(a.material_id) as times
         from bom a left join bom_detail b on a.id = b.bom_id
-        left join packing_version c on c.material_id = b.packing_material_id and c.id = b.packing_version_id
+        left join packing_version c on c.material_id = b.material_id and c.id = b.version_id
         <where>
             <if test="packingVersionIds != null and packingVersionIds.size() > 0">
                 and c.id in

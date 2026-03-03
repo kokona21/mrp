@@ -3,12 +3,41 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sxg.mrp.web.bom.mapper.BomMapper">
+
+    <resultMap id="bomMap" type="com.sxg.mrp.web.bom.entity.BomEntity">
+        <id column="id" property="id" />
+        <result column="created" property="created" />
+        <result column="creator" property="creator" />
+        <result column="editor" property="editor" />
+        <result column="version" property="version" />
+        <result column="deleted" property="deleted" />
+        <result column="material_id" property="materialId" />
+        <result column="main_version" property="mainVersion" />
+        <result column="sub_version" property="subVersion" />
+        <result column="enable_date" property="enableDate" />
+        <result column="disable_date" property="disableDate" />
+        <result column="from_id" property="fromId" />
+        <result column="description" property="description" />
+    </resultMap>
+
+    <resultMap id="involveBom" type="com.sxg.mrp.web.material.vo.InvolveBomVO">
+        <id column="id" property="bomId" />
+        <result column="main_version" property="mainVersion" />
+        <result column="sub_version" property="subVersion" />
+        <result column="enable_date" property="enableDate" />
+        <result column="disable_date" property="disableDate" />
+    </resultMap>
+
+    <sql id="involveBomSql">
+        id, main_version, sub_version, enable_date, disable_date
+    </sql>
+
     <select id="selectPackingVersionChangeBomPreviewDetails" resultType="com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO">
-        select a.id, a.storage_org_id as storageOrgId, a.material_id as materialId, a.status, a.main_version, a.sub_version, a.effective_date,
+        select a.id, a.storage_org_id as storageOrgId, a.material_id as materialId, a.status, a.main_version, a.sub_version, a.enable_date,
         d.material_name as materialName, d.material_code as materialCode, d.material_spec as materialSpec
         from bom a
         left join bom_detail b on a.id = b.bom_id
-        left join packing_version c on c.material_id = b.packing_material_id and c.id = b.packing_version_id
+        left join packing_version c on c.material_id = b.material_id and c.id = b.version_id
         left join material d on a.material_id = d.id
         <where>
             a.`status` in (1, 2)
@@ -48,12 +77,43 @@
     </select>
 
     <select id="selectHistoryBomByMaterialAndCreated" resultType="com.sxg.mrp.web.bom.vo.HistoryBomVO">
-        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.effective_date as effectiveDate,
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.enable_date as enableDate,
         b.material_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec
         from bom a left join material b on a.material_id = b.id
         <where>
             a.material_id = #{materialId}
             and a.created &lt; #{created}
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+<!--    根据包材版本id查询产成品id和bom id-->
+    <select id="selectMaterialBomByPackingVersionId" resultType="com.sxg.mrp.web.material.vo.MaterialBomIdVO">
+        select b.id as bomId, b.material_id as materialId
+        from bom_detail a inner join bom b on a.bom_id = b.id
+        <where>
+            a.version_id = #{packingVersionId}
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+<!--    根据产成品id查询bom信息-->
+    <select id="selectBomByMaterialIds" resultType="com.sxg.mrp.web.material.vo.InvolveBomVO">
+        select <include refid="involveBomSql"/> from bom
+        <where>
+            material_id in
+            <foreach item="materialId" collection="materialIds" separator="," open="(" close=")">
+                #{materialId}
+            </foreach>
+            and deleted = 0
+        </where>
+    </select>
+
+<!--    根据包材版本id查询所关联的产成品id-->
+    <select id="selectMaterialByPackingVersionId" resultType="java.lang.Long">
+        select distinct b.material_id from bom_detail a inner join bom b on a.bom_id = b.id
+        <where>
+            a.version_id = #{packingVersionId}
             and a.deleted = 0 and b.deleted = 0
         </where>
     </select>

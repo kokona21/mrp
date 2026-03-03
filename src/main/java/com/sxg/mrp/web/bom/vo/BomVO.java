@@ -26,12 +26,6 @@ public class BomVO implements Serializable {
     private Long materialId;
 
     /**
-     * 状态 0:待启用 1：启用 2：停用
-     */
-    @Schema(description = "状态 0:待启用 1：启用 2：停用")
-    private Integer status;
-
-    /**
      * 主版本号
      */
     @Schema(description = "主版本号")

@@ -12,6 +12,9 @@ import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
 import com.sxg.mrp.web.approval.service.ApprovalService;
 import com.sxg.mrp.web.approval.vo.ApprovalResult;
+import com.sxg.mrp.web.bom.mapper.BomMapper;
+import com.sxg.mrp.web.kit.service.KitService;
+import com.sxg.mrp.web.kit.vo.KitNextAvailableVersionVO;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
@@ -29,9 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @author: jisai
@@ -53,6 +54,12 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     @Resource
     private MaterialService materialService;
 
+    @Resource
+    private BomMapper bomMapper;
+
+    @Resource
+    private KitService kitService;
+
     /**
      * 包材版本变更预览
      * @param packingVersionChangePreviewForm 包材变更表单
@@ -73,7 +80,8 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
         PackingVersionPreviewChangeVO previewChangeVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionPreviewChangeVO::new);
         if (PackingChangeType.SET_CODE_CHANGE.getCode().equals(changeType)) {
-            previewChangeVO.setSetNumber(packingVersionEntity.getSetNumber() + 1);
+            // todo 套装号变更
+            KitNextAvailableVersionVO nextVersion = kitService.getKitNextAvailableVersion(packingVersionEntity.getKitId());
             previewChangeVO.setSubVersion(1);
         }
         if (PackingChangeType.MAIN_VERSION_CHANGE.getCode().equals(changeType)) {
@@ -209,7 +217,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     public void validatePackingVersionAvailable(Long packingMaterialId, Integer setNumber, Integer mainVersion, Integer subVersion) {
         LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
         queryWrapper.eq(PackingVersionEntity::getMaterialId, packingMaterialId);
-        queryWrapper.eq(PackingVersionEntity::getSetNumber, setNumber);
+        //todo 套装号查询
         queryWrapper.eq(PackingVersionEntity::getMainVersion, mainVersion);
         queryWrapper.eq(PackingVersionEntity::getSubVersion, subVersion);
         queryWrapper.last("limit 1");
@@ -284,9 +292,16 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         int bomCount = 0;
         PackingChangeType packingChangeType = PackingChangeType.of(changeType);
         log.info("变更类型：{}", packingChangeType.getName());
+        List<Long> materialIds = bomMapper.selectMaterialByPackingVersionId(packingVersionId);
+        if (materialIds == null || materialIds.isEmpty()) {
+            log.info("包材版本id：{} 没有关联bom", packingVersionId);
+            result.setBomCount(bomCount);
+            result.setProductCount(productCount);
+            return result;
+        }
+        result.setProductCount(materialIds.size());
+        List<InvolveBomVO> bomList = bomMapper.selectBomByMaterialIds(materialIds);
 
-        result.setBomCount(bomCount);
-        result.setProductCount(productCount);
         return result;
     }
 }
