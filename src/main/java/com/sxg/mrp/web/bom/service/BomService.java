@@ -9,6 +9,7 @@ import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewVO;
 import jakarta.validation.Valid;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -38,4 +39,11 @@ public interface BomService extends IService<BomEntity> {
      * @return 历史BOM列表
      */
     List<HistoryBomVO> getHistoryBom(Long bomId);
+
+    /**
+     * 根据产品id集合获取可用BOM列表
+     * @param productIds 产品id集合
+     * @return 可用BOM列表
+     */
+    List<BomEntity> getAvailBomByProductIds(Collection<Long> productIds);
 }

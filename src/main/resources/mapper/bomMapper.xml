@@ -117,4 +117,14 @@
             and a.deleted = 0 and b.deleted = 0
         </where>
     </select>
+
+<!--    根据包材版本id查询所关联的bom信息-->
+    <select id="selectBomSimpleByPackingVersionId" resultType="com.sxg.mrp.web.bom.vo.BomSimpleVO">
+        select b.id, b.material_id as materialId, b.main_version as mainVersion, b.sub_version as subVersion, b.enable_date as enableDate, b.disable_date as disableDate
+        form bom_detail a inner join bom b on a.bom_id = b.id
+        <where>
+            a.version_id = #{packingVersionId}
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
 </mapper>

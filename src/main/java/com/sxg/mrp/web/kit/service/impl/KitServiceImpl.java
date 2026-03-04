@@ -20,7 +20,7 @@ import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
-import com.sxg.mrp.web.kit.vo.KitNextAvailableVersionVO;
+import com.sxg.mrp.web.kit.vo.KitLatestAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
@@ -338,7 +338,7 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
     }
 
     /**
-     * 获取套装号下一个可用版本
+     * 获取套装号最新可用版本
      * 可用的版本：
      * 1.未启用（待启用）的版本
      * 2.已启用的版本
@@ -346,47 +346,52 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
      * @return 套装号下一个可用版本
      */
     @Override
-    public KitNextAvailableVersionVO getKitNextAvailableVersion(Long kitId) {
-        List<KitEntity> availableVersions = new ArrayList<>();
-        this.getNextAvailableVersion(kitId, availableVersions);
-        if (availableVersions.isEmpty()) {
-            return null;
+    public KitLatestAvailableVersionVO getKitLatestAvailableVersion(Long kitId) {
+        KitEntity currentKit = this.getById(kitId);
+        if (currentKit == null) {
+            throw new CommonException("套装号不存在");
         }
-        // todo 待定，如果有多个可用的版本，如何选择
-        return null;
-    }
-
-    /**
-     * 获取套装号下一个可用版本
-     * （1）待启用：启用时间为空 OR 启用时间 > 当前时间
-     * （2）已启用：启用时间 ≤ 当前时间 AND（停用时间为空 OR 停用时间 > 当前时间）
-     * （3）已停用：停用时间 ≤ 当前时间（不论启用时间是否为空）
-     * @param kitId 套装号ID
-     * @param availableVersions 可用的版本列表
-     */
-    private void getNextAvailableVersion(Long kitId, List<KitEntity> availableVersions) {
-        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
-        queryWrapper.eq(KitEntity::getFromId, kitId);
-        List<KitEntity> kitEntityList = this.list(queryWrapper);
-    //    过滤可用的
-        List<KitEntity> availableKitEntityList = new ArrayList<>();
-        List<KitEntity> unavailableKitEntityList = new ArrayList<>();
-        for (KitEntity kitEntity : kitEntityList) {
+        KitLatestAvailableVersionVO availableVersion = new KitLatestAvailableVersionVO();
+        List<KitEntity> allSubList = new ArrayList<>();
+        this.getAllSubVersion(kitId, allSubList);
+        List<KitEntity> availableList = new ArrayList<>();
+        // 过滤所有可用的子版本并找到最新的子版本（子版本判断：最新创建的可用版本）
+        KitEntity latestAvailableKit = currentKit;
+        for (KitEntity kitEntity : allSubList) {
+            if (kitEntity == null) {
+                continue;
+            }
             LocalDate enableDate = kitEntity.getEnableDate();
             LocalDate disableDate = kitEntity.getDisableDate();
             EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
             if (enableStaus == EnableStaus.WAIT_ENABLE || enableStaus == EnableStaus.ENABLE) {
-                availableKitEntityList.add(kitEntity);
-            } else {
-                unavailableKitEntityList.add(kitEntity);
+                LocalDateTime latestCreated = latestAvailableKit.getCreated();
+                LocalDateTime currentCreated = kitEntity.getCreated();
+                if (currentCreated.isAfter(latestCreated)) {
+                    latestAvailableKit = kitEntity;
+                }
+                availableList.add(kitEntity);
             }
         }
-        if (!availableKitEntityList.isEmpty()) {
-            availableVersions.addAll(availableKitEntityList);
-            return;
-        }
-        for (KitEntity kitEntity : unavailableKitEntityList) {
-            this.getNextAvailableVersion(kitEntity.getId(), availableVersions);
+        availableVersion.setAvailableList(availableList);
+        availableVersion.setLatestKit(latestAvailableKit);
+        return availableVersion;
+    }
+
+    /**
+      * 获取指定套装号的所有子版本
+     * @param kitId 套装号ID
+     * @param allSubList 可用的版本列表
+     */
+    private void getAllSubVersion(Long kitId, List<KitEntity> allSubList) {
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.eq(KitEntity::getFromId, kitId);
+        List<KitEntity> kitEntityList = this.list(queryWrapper);
+        allSubList.addAll(kitEntityList);
+        if (!kitEntityList.isEmpty()) {
+            for (KitEntity kitEntity : kitEntityList) {
+                this.getAllSubVersion(kitEntity.getId(), allSubList);
+            }
         }
     }
 }

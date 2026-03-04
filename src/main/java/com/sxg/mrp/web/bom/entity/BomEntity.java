@@ -53,13 +53,13 @@ public class BomEntity extends BaseEntity {
     private Long kitId;
 
     /**
-     * 生效日期(当天的00:00:00生效)
+     * 生效日期
      */
     @TableField("enable_date")
     private LocalDate enableDate;
 
     /**
-     * 失效日期(当天的23:59:59失效)
+     * 失效日期
      */
     @TableField("disable_date")
     private LocalDate disableDate;

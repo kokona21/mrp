@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.utils.StreamUtils;
 import com.sxg.mrp.web.bom.entity.BomEntity;
@@ -156,5 +157,27 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         Long materialId = bomEntity.getMaterialId();
         LocalDateTime created = bomEntity.getCreated();
         return this.baseMapper.selectHistoryBomByMaterialAndCreated(materialId, created);
+    }
+
+    /**
+     * 根据产品id集合获取可用的BOM列表
+     * @param productIds 产品id集合
+     * @return 可用的BOM列表
+     */
+    @Override
+    public List<BomEntity> getAvailBomByProductIds(Collection<Long> productIds) {
+        LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
+        queryWrapper.in(BomEntity::getMaterialId, productIds);
+        List<BomEntity> bomEntityList = this.list(queryWrapper);
+        List<BomEntity> availableBomList = new ArrayList<>(bomEntityList.size());
+        for (BomEntity bomEntity : bomEntityList) {
+            LocalDate enableDate = bomEntity.getEnableDate();
+            LocalDate disableDate = bomEntity.getDisableDate();
+            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
+            if (enableStaus == EnableStaus.WAIT_ENABLE || enableStaus == EnableStaus.ENABLE) {
+                availableBomList.add(bomEntity);
+            }
+        }
+        return availableBomList;
     }
 }

@@ -6,15 +6,22 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
 import com.sxg.mrp.web.approval.service.ApprovalService;
 import com.sxg.mrp.web.approval.vo.ApprovalResult;
+import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.mapper.BomMapper;
+import com.sxg.mrp.web.bom.service.BomService;
+import com.sxg.mrp.web.bom.vo.BomSimpleVO;
+import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.service.KitService;
-import com.sxg.mrp.web.kit.vo.KitNextAvailableVersionVO;
+import com.sxg.mrp.web.kit.vo.KitForPackingVO;
+import com.sxg.mrp.web.kit.vo.KitLatestAvailableVersionVO;
+import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
@@ -60,6 +67,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     @Resource
     private KitService kitService;
 
+    @Resource
+    private BomService bomService;
+
     /**
      * 包材版本变更预览
      * @param packingVersionChangePreviewForm 包材变更表单
@@ -80,8 +90,15 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
         PackingVersionPreviewChangeVO previewChangeVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionPreviewChangeVO::new);
         if (PackingChangeType.SET_CODE_CHANGE.getCode().equals(changeType)) {
-            // todo 套装号变更
-            KitNextAvailableVersionVO nextVersion = kitService.getKitNextAvailableVersion(packingVersionEntity.getKitId());
+            KitLatestAvailableVersionVO latestVersion = kitService.getKitLatestAvailableVersion(packingVersionEntity.getKitId());
+            KitEntity latestKit = latestVersion.getLatestKit();
+            if (latestKit == null || Objects.equals(latestKit.getId(), packingVersionEntity.getKitId())) {
+                //todo 提示词优化
+                throw new CommonException("不存在比当前套装号更新的套装号，请先升级套装号后再升级包材版本");
+            }
+            KitForPackingVO kitVO = new KitForPackingVO();
+            kitVO.setLatestKit(CglibBeanUtils.copy(latestKit, KitSimpleVO::new));
+            kitVO.setAvailableList(CglibBeanUtils.copyList(latestVersion.getAvailableList(), KitSimpleVO::new));
             previewChangeVO.setSubVersion(1);
         }
         if (PackingChangeType.MAIN_VERSION_CHANGE.getCode().equals(changeType)) {
@@ -292,16 +309,29 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         int bomCount = 0;
         PackingChangeType packingChangeType = PackingChangeType.of(changeType);
         log.info("变更类型：{}", packingChangeType.getName());
-        List<Long> materialIds = bomMapper.selectMaterialByPackingVersionId(packingVersionId);
-        if (materialIds == null || materialIds.isEmpty()) {
+        // 查询所有能关联到该包材版本的BOM
+        List<BomSimpleVO> bomSimpleList = bomMapper.selectBomSimpleByPackingVersionId(packingVersionId);
+        if (bomSimpleList == null || bomSimpleList.isEmpty()) {
             log.info("包材版本id：{} 没有关联bom", packingVersionId);
             result.setBomCount(bomCount);
             result.setProductCount(productCount);
             return result;
         }
-        result.setProductCount(materialIds.size());
-        List<InvolveBomVO> bomList = bomMapper.selectBomByMaterialIds(materialIds);
-
+        Set<Long> productIds = new HashSet<>(bomSimpleList.size());
+        for (BomSimpleVO bomSimpleVO : bomSimpleList) {
+            LocalDate enableDate = bomSimpleVO.getEnableDate();
+            LocalDate disableDate = bomSimpleVO.getDisableDate();
+            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
+            if (enableStaus == EnableStaus.ENABLE || enableStaus == EnableStaus.WAIT_ENABLE) {
+                if (productIds.add(bomSimpleVO.getMaterialId())) {
+                    productCount++;
+                }
+            }
+        }
+        List<BomEntity> bomList = bomService.getAvailBomByProductIds(productIds);
+        result.setProductCount(productCount);
+        result.setBomCount(bomList.size());
+        //todo 明天继续
         return result;
     }
 }

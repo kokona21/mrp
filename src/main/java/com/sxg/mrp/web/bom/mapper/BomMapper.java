@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
+import com.sxg.mrp.web.bom.vo.BomSimpleVO;
 import com.sxg.mrp.web.bom.vo.BomVO;
 import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
@@ -58,4 +59,11 @@ public interface BomMapper extends BaseMapper<BomEntity> {
      * @return 产成品id集合
      */
     List<Long> selectMaterialByPackingVersionId(@Param("packingVersionId") Long packingVersionId);
+
+    /**
+     * 根据包材版本id查询BOM简单信息
+     * @param packingVersionId 包材版本id
+     * @return BOM简单信息列表
+     */
+    List<BomSimpleVO> selectBomSimpleByPackingVersionId(@Param("packingVersionId") Long packingVersionId);
 }
