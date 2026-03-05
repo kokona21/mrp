@@ -394,4 +394,22 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             }
         }
     }
+
+    /**
+     * 批量获取套装号最新可用版本
+     * @param kitIds 套装号ID集合
+     * @return 套装号最新可用版本映射，key为套装号ID，value为套装号最新可用版本信息
+     */
+    @Override
+    public Map<Long, KitLatestAvailableVersionVO> getKitLatestAvailableVersionByKitIds(Collection<Long> kitIds) {
+        if (kitIds == null || kitIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, KitLatestAvailableVersionVO> kitLatestAvailableVersionMap = new HashMap<>(kitIds.size());
+        for (Long kitId : kitIds) {
+            KitLatestAvailableVersionVO kitLatestAvailableVersion = this.getKitLatestAvailableVersion(kitId);
+            kitLatestAvailableVersionMap.put(kitId, kitLatestAvailableVersion);
+        }
+        return kitLatestAvailableVersionMap;
+    }
 }

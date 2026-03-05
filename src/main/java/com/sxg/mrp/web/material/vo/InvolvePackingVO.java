@@ -1,10 +1,13 @@
 package com.sxg.mrp.web.material.vo;
 
+import com.sxg.mrp.web.kit.vo.KitForPackingVO;
+import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * 关联的包材版本信息
@@ -27,7 +30,7 @@ public class InvolvePackingVO implements Serializable {
      * 套装号
      */
     @Schema(description = "套装号")
-    private Integer setNumber;
+    private KitSimpleVO kitSimpleVO;
 
     /**
      * 包材主版本号
@@ -66,10 +69,28 @@ public class InvolvePackingVO implements Serializable {
     private String unitName;
 
     /**
+     * 启用时间
+     */
+    @Schema(description = "启用时间")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @Schema(description = "停用时间")
+    private LocalDate disableDate;
+
+    /**
+     * 生效状态 0 待启用 1 已启用 2 已停用
+     */
+    @Schema(description = "生效状态 0 待启用 1 已启用 2 已停用")
+    private Integer enableStatus;
+
+    /**
      * 新套装号
      */
     @Schema(description = "新套装号")
-    private Integer newSetNumber;
+    private KitForPackingVO newKit;
 
     /**
      * 新包材主版本号

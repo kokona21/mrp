@@ -7,6 +7,7 @@ import com.sxg.mrp.web.material.vo.MaterialProductVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -32,4 +33,11 @@ public interface MaterialMapper extends BaseMapper<MaterialEntity> {
      * @return 产成品物料信息列表
      */
     List<MaterialSimpleVO> selectSimpleMaterialProduct(Page<MaterialSimpleVO> page, @Param("keyword") String keyword, @Param("baseTypeCode") String baseTypeCode);
+
+    /**
+     * 根据ID集合查询简单物料信息
+      * @param materialIds 物料ID集合
+     * @return 简单物料信息列表
+     */
+    List<MaterialSimpleVO> selectSimpleMaterialByIds(@Param("ids") Collection<Long> materialIds);
 }

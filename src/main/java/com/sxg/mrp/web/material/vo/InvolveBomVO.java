@@ -36,16 +36,22 @@ public class InvolveBomVO implements Serializable {
     private Integer subVersion;
 
     /**
-     * 生效日期(当天的00:00:00生效)
+     * 生效日期
      */
     @Schema(description = "生效日期")
     private LocalDate enableDate;
 
     /**
-     * 失效日期(当天的23:59:59失效)
+     * 失效日期
      */
     @Schema(description = "失效日期")
     private LocalDate disableDate;
+
+    /**
+     * 生效状态 0 待启用 1 已启用 2 已停用
+     */
+    @Schema(description = "生效状态 0 待启用 1 已启用 2 已停用")
+    private Integer enableStatus;
 
     /**
      * 新主版本号
@@ -63,13 +69,13 @@ public class InvolveBomVO implements Serializable {
      * 新生效日期 默认当天
      */
     @Schema(description = "新生效日期")
-    private LocalDate newEffectiveDate;
+    private LocalDate newEnableDate;
 
     /**
      * 新失效日期(三年后的今天)
      */
     @Schema(description = "新失效日期")
-    private LocalDate newExpiryDate;
+    private LocalDate newDisableDate;
 
     /**
      * 包材信息

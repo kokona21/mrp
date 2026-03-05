@@ -16,7 +16,6 @@ import java.util.List;
 @Schema(name = "套装号值对象-用于包材版本升级", description = "套装号值对象-用于包材版本升级")
 public class KitForPackingVO implements Serializable {
 
-
     @Serial
     private static final long serialVersionUID = 3188034155120089921L;
 

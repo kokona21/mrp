@@ -28,4 +28,7 @@ public class MaterialSimpleVO implements Serializable {
 
     @Schema(description = "规格型号")
     private String materialSpec;
+
+    @Schema(description = "单位")
+    private String unitName;
 }

@@ -10,6 +10,9 @@ import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import jakarta.validation.Valid;
 
+import java.util.Collection;
+import java.util.Map;
+
 /**
  * @author: jisai
  * @date: 2026/2/3 13:46
@@ -67,9 +70,16 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy {
     void updateKit(@Valid KitUpdateForm updateForm);
 
     /**
-     * 获取套装号下一个可用版本
+     * 获取套装号最新可用版本
      * @param kitId 套装号id
-     * @return 套装号下一个可用版本
+      * @return 套装号最新可用版本
      */
     KitLatestAvailableVersionVO getKitLatestAvailableVersion(Long kitId);
+
+    /**
+      * 批量获取套装号最新可用版本
+      * @param kitIds 套装号id集合
+      * @return 套装号最新可用版本
+     */
+    Map<Long, KitLatestAvailableVersionVO> getKitLatestAvailableVersionByKitIds(Collection<Long> kitIds);
 }

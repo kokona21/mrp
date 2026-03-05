@@ -20,6 +20,12 @@ public class InvolveBomAndProductVO implements Serializable {
     private static final long serialVersionUID = -4558109482477977293L;
 
     /**
+     * 产品id
+     */
+    @Schema(description = "产品id")
+    private Long productId;
+
+    /**
      * 物料编码
      */
     @Schema(description = "物料编码")

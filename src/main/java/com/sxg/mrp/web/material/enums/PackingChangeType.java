@@ -16,7 +16,7 @@ public enum PackingChangeType {
     /**
      * 套装号变更
      */
-    SET_CODE_CHANGE(1, "套装号变更"),
+    KIT_NUMBER_CHANGE(1, "套装号变更"),
 
     /**
      * 包材主版本变更

@@ -39,4 +39,17 @@
             </if>
         </where>
     </select>
+
+<!--    根据ID集合查询简单物料信息-->
+    <select id="selectSimpleMaterialByIds" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select id, material_name as materialName, material_code as materialCode, material_spec as materialSpec, unit_name as unitName
+        from material
+        <where>
+            id in
+            <foreach item="id" collection="ids" separator="," open="(" close=")">
+                #{id}
+            </foreach>
+        </where>
+        and deleted = 0
+    </select>
 </mapper>

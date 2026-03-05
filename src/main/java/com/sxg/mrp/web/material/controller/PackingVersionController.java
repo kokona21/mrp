@@ -45,11 +45,22 @@ public class PackingVersionController {
         return packingVersionService.previewPackingVersionChange(packingVersionChangePreviewForm);
     }
 
+    // todo 生成新版本要对数据库加读锁，获取到最新的版本号然后 + 1
+    // todo 加锁，改成锁包材
+    // todo 包材关联问题，某些包材同时关联某个或某几个包材 如何保证数据一致性
+    // todo 加锁，引入策略类，根据不同的策略来查询关联的数据，如果存在交集，那就报错
     @Operation(summary = "预览包材版本变更涉及到的BOM和产品(包材版本变更第二步)")
     @PostMapping("/previewPackingVersionChangeInvolveBomAndProduct")
     @OperateLock(dataId = "#packingVersionChangePreviewForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更涉及到的BOM和产品")
     public InvolveVO previewPackingVersionChangeInvolveBomAndProduct(@Valid @RequestBody PackingVersionChangePreviewForm packingVersionChangePreviewForm) {
         return packingVersionService.previewPackingVersionChangeInvolveBomAndProduct(packingVersionChangePreviewForm);
+    }
+
+    @PostMapping("/savePackingVersionChange")
+    @Operation(summary = "保存包材版本变更", description = "保存包材版本变更")
+    @OperateLock(dataId = "#changeForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "保存包材版本变更", finalStep = true)
+    public void savePackingVersionChange(@Valid @RequestBody PackingVersionChangeForm changeForm) {
+        packingVersionService.savePackingVersionChange(changeForm);
     }
 
     @GetMapping("/getPackingVersionByPage")
@@ -77,13 +88,6 @@ public class PackingVersionController {
             throw new CommonException("参数不能为空");
         }
         packingVersionService.validatePackingVersionAvailable(packingMaterialId, setNumber, mainVersion, subVersion);
-    }
-
-    @PostMapping("/savePackingVersionChange")
-    @Operation(summary = "保存包材版本变更", description = "保存包材版本变更")
-    @OperateLock(dataId = "#changeForm.packingVersionId", businessName = "packingVersionAndBomChange", stepName = "保存包材版本变更", finalStep = true)
-    public void savePackingVersionChange(@Valid @RequestBody PackingVersionChangeForm changeForm) {
-        packingVersionService.savePackingVersionChange(changeForm);
     }
 
     @GetMapping("/getPackingVersionDetail/{packingVersionId}")
