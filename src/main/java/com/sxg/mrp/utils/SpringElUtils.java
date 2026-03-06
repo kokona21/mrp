@@ -23,18 +23,14 @@ public final class SpringElUtils {
 
     private static final ConcurrentHashMap<String, Expression> EXPRESSION_CACHE = new ConcurrentHashMap<>();
 
-    public static String parseSpringEL(Method method, Object[] args, String springEL) {
+    public static <T> T parseSpringEL(Method method, Object[] args, String springEL, Class<T> resultType) {
         String[] params = Optional.ofNullable(PARAMETER_NAME_DISCOVERER.getParameterNames(method)).orElse(new String[0]);
         StandardEvaluationContext context = new StandardEvaluationContext();
         for (int i = 0; i < params.length; i++) {
             context.setVariable(params[i], args[i]);
         }
-        Expression expression = EXPRESSION_CACHE.get(springEL);
-        if (expression == null) {
-            expression = EXPRESSION_PARSER.parseExpression(springEL);
-            EXPRESSION_CACHE.put(springEL, expression);
-        }
-        return expression.getValue(context, String.class);
+        Expression expression = EXPRESSION_CACHE.computeIfAbsent(springEL, EXPRESSION_PARSER::parseExpression);
+        return expression.getValue(context, resultType);
     }
 
 }

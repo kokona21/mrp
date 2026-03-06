@@ -412,4 +412,15 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         }
         return kitLatestAvailableVersionMap;
     }
+
+    /**
+     * 校验套装号是否存在
+     * @param kitIds 套装号id集合
+     * @return 套装号id 是否存在的映射，key为套装号id，value为是否存在
+     */
+    @Override
+    public Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds) {
+    //    todo 周一继续
+        return null;
+    }
 }

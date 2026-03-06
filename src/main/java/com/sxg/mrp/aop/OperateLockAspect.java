@@ -2,6 +2,7 @@ package com.sxg.mrp.aop;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.sxg.mrp.aop.annotation.OperateLock;
+import com.sxg.mrp.enums.OperateLockType;
 import com.sxg.mrp.exception.OperateLockException;
 import com.sxg.mrp.helper.OperateLockHelper;
 import com.sxg.mrp.utils.SpringElUtils;
@@ -9,7 +10,6 @@ import com.sxg.mrp.vo.OperateLockVO;
 import com.sxg.mrp.web.user.UserInfoVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -43,15 +43,17 @@ public class OperateLockAspect {
         } else {
             username = ((UserInfoVO) StpUtil.getSession().get("userInfo")).getUsername();
         }
-        String prefix = "operate:lock:" + (StringUtils.isBlank(lock.businessName()) ? "common" : lock.businessName());
-        String dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId());
+        OperateLockType operateLockType = lock.type();
+        String prefix = "operate:lock:" + operateLockType.getBusinessName();
+        Long dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId(), Long.class);
+
         String lockKey = prefix + ":" + dateId;
         boolean startStep = lock.startStep();
         boolean locked;
         if (startStep) {
-            locked = operateLockHelper.acquireLock(lockKey, loginId, dateId, lock.stepName(), username);
+            locked = operateLockHelper.acquireLock(lockKey, loginId, String.valueOf(dateId), lock.stepName(), username);
         } else {
-            locked = operateLockHelper.stepLock(lockKey, loginId, dateId, username);
+            locked = operateLockHelper.stepLock(lockKey, loginId, String.valueOf(dateId), username);
         }
         if (!locked) {
             OperateLockVO operateLockVO = operateLockHelper.getLockDetail(lockKey);

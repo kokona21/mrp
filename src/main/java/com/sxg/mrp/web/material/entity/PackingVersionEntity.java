@@ -30,10 +30,10 @@ public class PackingVersionEntity extends BaseEntity {
     private Long materialId;
 
     /**
-     * 套装id
+     * 套装号
      */
-    @TableField("kit_id")
-    private Long kitId;
+    @TableField("kit_number")
+    private Integer kitNumber;
 
     /**
      * 包材主版本号

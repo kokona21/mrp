@@ -5,6 +5,7 @@ import com.sxg.mrp.web.bom.entity.BomDetailEntity;
 import com.sxg.mrp.web.bom.vo.BomDetailPackingVO;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -18,5 +19,5 @@ public interface BomDetailMapper extends BaseMapper<BomDetailEntity> {
      * @param bomIds BOM ID列表
      * @return BOM详情和打包信息列表
      */
-    List<BomDetailPackingVO> selectBomDetailAndPackingByBomIds(@Param("bomIds") List<Long> bomIds);
+    List<BomDetailPackingVO> selectBomDetailAndPackingByBomIds(@Param("bomIds") Collection<Long> bomIds);
 }

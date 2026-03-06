@@ -7,7 +7,7 @@
 <!--    根据BOM ID列表查询BOM详情和包材版本信息-->
     <select id="selectBomDetailAndPackingByBomIds" resultType="com.sxg.mrp.web.bom.vo.BomDetailPackingVO">
         select a.bom_id as bomId, a.material_id as materialId, a.version_id as versionId, a.parent_quantity as parentQuantity, a.child_quantity as childQuantity,
-        b.kit_id as kitId, b.main_version as mainVersion, b.sub_version as subVersion, b.enable_date as enableDate, b.disable_date as disableDate
+        b.kit_number as kitNumber, b.main_version as mainVersion, b.sub_version as subVersion, b.enable_date as enableDate, b.disable_date as disableDate
         from bom_detail a join packing_version b on a.material_id = b.material_id and a.version_id = b.id
         <where>
             <if test="bomIds != null and bomIds.size > 0">

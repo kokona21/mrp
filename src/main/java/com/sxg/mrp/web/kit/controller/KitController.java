@@ -2,6 +2,7 @@ package com.sxg.mrp.web.kit.controller;
 
 import com.sxg.common.PageResult;
 import com.sxg.mrp.aop.annotation.OperateLock;
+import com.sxg.mrp.enums.OperateLockType;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitService;
@@ -67,21 +68,21 @@ public class KitController {
 
     @PostMapping("/previewKitUpgrade/{kitId}")
     @Operation(summary = "套装号升级预览", description = "套装号升级预览")
-    @OperateLock(dataId = "#kitId", businessName = "kitUpgrade", stepName = "套装号升级预览", startStep = true)
+    @OperateLock(dataId = "#kitId", type = OperateLockType.KIT_OPERATE, stepName = "套装号升级预览", startStep = true)
     public KitUpgradePreviewVO previewKitUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
         return kitService.previewKitUpgrade(kitId);
     }
 
     @PostMapping("/getKitDetailForUpgrade/{kitId}")
     @Operation(summary = "根据套装号id查询套装号详情", description = "根据套装号id查询套装号详情")
-    @OperateLock(dataId = "#kitId", businessName = "kitUpgrade", stepName = "根据套装号id查询套装号详情")
+    @OperateLock(dataId = "#kitId", type = OperateLockType.KIT_OPERATE, stepName = "根据套装号id查询套装号详情")
     public List<KitDetailVO> getKitDetailForUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
         return kitDetailService.getDetailByKitId(kitId);
     }
 
     @PostMapping("/upgradeKit")
     @Operation(summary = "升级套装号", description = "升级套装号")
-    @OperateLock(dataId = "#upgradeForm.originId", businessName = "kitUpgrade", stepName = "升级套装号", finalStep = true)
+    @OperateLock(dataId = "#upgradeForm.originId", type = OperateLockType.KIT_OPERATE, stepName = "升级套装号", finalStep = true)
     public void upgradeKit(@Valid @RequestBody KitUpgradeForm upgradeForm) {
         kitService.upgradeKit(upgradeForm);
     }

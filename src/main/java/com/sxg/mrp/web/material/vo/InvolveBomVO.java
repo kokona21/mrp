@@ -36,15 +36,15 @@ public class InvolveBomVO implements Serializable {
     private Integer subVersion;
 
     /**
-     * 生效日期
+     * 启用日期
      */
-    @Schema(description = "生效日期")
+    @Schema(description = "启用日期")
     private LocalDate enableDate;
 
     /**
-     * 失效日期
+     * 停用日期
      */
-    @Schema(description = "失效日期")
+    @Schema(description = "停用日期")
     private LocalDate disableDate;
 
     /**

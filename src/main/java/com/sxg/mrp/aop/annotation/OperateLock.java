@@ -1,5 +1,7 @@
 package com.sxg.mrp.aop.annotation;
 
+import com.sxg.mrp.enums.OperateLockType;
+
 import java.lang.annotation.*;
 
 /**
@@ -21,10 +23,10 @@ public @interface OperateLock {
     String dataId();
 
     /**
-     * 锁前缀 区分不同的业务操作
-     * @return prefix
+     * 锁的类型
+     * @return type
      */
-    String businessName() default "";
+    OperateLockType type();
 
     /**
      * 步骤名称，用于标识当前操作步骤

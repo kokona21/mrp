@@ -11,6 +11,7 @@ import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -82,4 +83,11 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy {
       * @return 套装号最新可用版本
      */
     Map<Long, KitLatestAvailableVersionVO> getKitLatestAvailableVersionByKitIds(Collection<Long> kitIds);
+
+    /**
+     * 检查套装号是否存在
+     * @param kitIds 套装号id集合
+     * @return 套装号id是否存在Map映射
+     */
+    Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds);
 }

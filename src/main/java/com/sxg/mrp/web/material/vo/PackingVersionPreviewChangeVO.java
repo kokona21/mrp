@@ -1,11 +1,11 @@
 package com.sxg.mrp.web.material.vo;
 
-import com.sxg.mrp.web.kit.vo.KitForPackingVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * @author: jisai
@@ -22,7 +22,7 @@ public class PackingVersionPreviewChangeVO implements Serializable {
      * 套装号
      */
     @Schema(description = "套装号")
-    private KitForPackingVO kitVO;
+    private Integer kitNumber;
 
     /**
      * 包材主版本号
@@ -35,4 +35,16 @@ public class PackingVersionPreviewChangeVO implements Serializable {
      */
     @Schema(description = "包材子版本号")
     private Integer subVersion;
+
+    /**
+     * 启用日期
+     */
+    @Schema(description = "启用日期")
+    private LocalDate enableDate;
+
+    /**
+     * 停用日期
+     */
+    @Schema(description = "停用日期")
+    private LocalDate disableDate;
 }

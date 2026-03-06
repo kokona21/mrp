@@ -1,6 +1,5 @@
 package com.sxg.mrp.web.bom.vo;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.io.Serial;
@@ -29,55 +28,46 @@ public class BomDetailPackingVO implements Serializable {
      * 物料（包材）id
      * material_id
      */
-    @TableField("material_id")
     private Long materialId;
 
     /**
      * 包材版本
      */
-    @TableField("version_id")
     private Long versionId;
 
     /**
      * 父件数量
      */
-    @TableField("parent_quantity")
     private BigDecimal parentQuantity;
 
     /**
      * 子件数量
      */
-    @TableField("child_quantity")
     private BigDecimal childQuantity;
 
     /**
-     * 套装id
+     * 套装号
      */
-    @TableField("kit_id")
-    private Long kitId;
+    private Integer kitNumber;
 
     /**
      * 包材主版本号
      */
-    @TableField("main_version")
     private Integer mainVersion;
 
     /**
      * 包材子版本号
      */
-    @TableField("sub_version")
     private Integer subVersion;
 
     /**
      * 启用时间
      */
-    @TableField("enable_date")
     private LocalDate enableDate;
 
     /**
      * 停用时间
      */
-    @TableField("disable_date")
     private LocalDate disableDate;
 
 

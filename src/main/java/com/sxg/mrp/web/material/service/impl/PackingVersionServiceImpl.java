@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
@@ -20,14 +21,15 @@ import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.BomDetailPackingVO;
 import com.sxg.mrp.web.bom.vo.BomSimpleVO;
 import com.sxg.mrp.web.kit.entity.KitEntity;
-import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitForPackingVO;
 import com.sxg.mrp.web.kit.vo.KitLatestAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitSimpleVO;
+import com.sxg.mrp.web.material.entity.PackingVersionChangeReasonEntity;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.mapper.MaterialMapper;
+import com.sxg.mrp.web.material.mapper.PackingVersionChangeReasonMapper;
 import com.sxg.mrp.web.material.mapper.PackingVersionMapper;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
@@ -70,9 +72,6 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     private BomMapper bomMapper;
 
     @Resource
-    private KitService kitService;
-
-    @Resource
     private BomService bomService;
 
     @Resource
@@ -80,6 +79,15 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Resource
     private MaterialMapper materialMapper;
+
+    @Resource
+    private PackingVersionChangeReasonMapper packingVersionChangeReasonMapper;
+
+    @Resource
+    private SnowflakeService snowflakeService;
+
+    @Resource
+    private PackingVersionMapper packingVersionMapper;
 
     /**
      * 包材版本变更预览
@@ -98,28 +106,72 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (packingVersionEntity == null) {
             throw new CommonException("包材版本不存在，无法进行变更");
         }
-        // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
+        // 变更规则：1套装号变更 将套装号(最新的) + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
         PackingVersionPreviewChangeVO previewChangeVO = CglibBeanUtils.copy(packingVersionEntity, PackingVersionPreviewChangeVO::new);
+        LocalDate now = LocalDate.now();
+        previewChangeVO.setEnableDate(now);
+        previewChangeVO.setDisableDate(now.plusYears(3L));
         if (PackingChangeType.KIT_NUMBER_CHANGE.getCode().equals(changeType)) {
-            KitLatestAvailableVersionVO latestVersion = kitService.getKitLatestAvailableVersion(packingVersionEntity.getKitId());
-            KitEntity latestKit = latestVersion.getLatestKit();
-            if (latestKit == null || Objects.equals(latestKit.getId(), packingVersionEntity.getKitId())) {
-                //todo 提示词优化
-                throw new CommonException("不存在比当前套装号更新的套装号，请先升级套装号后再升级包材版本");
-            }
-            KitForPackingVO kitVO = new KitForPackingVO();
-            kitVO.setLatestKit(CglibBeanUtils.copy(latestKit, KitSimpleVO::new));
-            kitVO.setAvailableList(CglibBeanUtils.copyList(latestVersion.getAvailableList(), KitSimpleVO::new));
+            Integer latestPackingKitNumber = this.getLatestPackingKitNumber(packingVersionEntity.getMaterialId());
+            previewChangeVO.setKitNumber(latestPackingKitNumber + 1);
+            previewChangeVO.setMainVersion(packingVersionEntity.getMainVersion());
             previewChangeVO.setSubVersion(1);
         }
         if (PackingChangeType.MAIN_VERSION_CHANGE.getCode().equals(changeType)) {
-            previewChangeVO.setMainVersion(packingVersionEntity.getMainVersion() + 1);
+            Integer latestMainVersion = this.getLatestMainVersion(packingVersionEntity.getMaterialId());
+            previewChangeVO.setKitNumber(packingVersionEntity.getKitNumber());
+            previewChangeVO.setMainVersion(latestMainVersion + 1);
             previewChangeVO.setSubVersion(1);
         }
         if (PackingChangeType.SUB_VERSION_CHANGE.getCode().equals(changeType)) {
-            previewChangeVO.setSubVersion(packingVersionEntity.getSubVersion() + 1);
+            Integer latestSubVersion = this.getLatestSubVersion(packingVersionEntity.getMaterialId());
+            previewChangeVO.setKitNumber(packingVersionEntity.getKitNumber());
+            previewChangeVO.setMainVersion(packingVersionEntity.getMainVersion());
+            previewChangeVO.setSubVersion(latestSubVersion + 1);
         }
         return  previewChangeVO;
+    }
+
+    /**
+     * 获取指定物料的最新包材套装号
+      * @param materialId 物料ID
+     * @return 最新包材套装号
+     */
+    private Integer getLatestPackingKitNumber(Long materialId) {
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.select(PackingVersionEntity::getKitNumber);
+        queryWrapper.eq(PackingVersionEntity::getMaterialId, materialId);
+        queryWrapper.orderByDesc(PackingVersionEntity::getKitNumber);
+        queryWrapper.last("limit 1");
+        return this.getOne(queryWrapper, false).getKitNumber();
+    }
+
+    /**
+     * 获取指定物料的最新主版本号
+     * @param materialId 物料ID
+     * @return 最新主版本号
+     */
+    private Integer getLatestMainVersion(Long materialId) {
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.select(PackingVersionEntity::getMainVersion);
+        queryWrapper.eq(PackingVersionEntity::getMaterialId, materialId);
+        queryWrapper.orderByDesc(PackingVersionEntity::getMainVersion);
+        queryWrapper.last("limit 1");
+        return this.getOne(queryWrapper, false).getMainVersion();
+    }
+
+    /**
+     * 获取指定物料的最新子版本号
+     * @param materialId 物料ID
+     * @return 最新子版本号
+     */
+    private Integer getLatestSubVersion(Long materialId) {
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.select(PackingVersionEntity::getSubVersion);
+        queryWrapper.eq(PackingVersionEntity::getMaterialId, materialId);
+        queryWrapper.orderByDesc(PackingVersionEntity::getSubVersion);
+        queryWrapper.last("limit 1");
+        return this.getOne(queryWrapper, false).getSubVersion();
     }
 
     /**
@@ -257,12 +309,171 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     /**
      * 保存包材版本变更
+     * 包材版本升级，引起的BOM更新，BOM对应的包材版本也应一并更新（包含关联状态）相当于生成了新的一套
      * @param changeForm 包材版本变更表单
      */
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public void savePackingVersionChange(PackingVersionChangeForm changeForm) {
-        //todo 逻辑待确认
+        Integer changeType = changeForm.getChangeType();
+        Long packingVersionId = changeForm.getPackingVersionId();
+        PackingChangeType packingChangeType = PackingChangeType.of(changeType);
+        if (packingChangeType == null) {
+            throw new CommonException("变更类型不合法");
+        }
+        PackingVersionEntity versionEntity = this.getById(packingVersionId);
+        if (versionEntity == null) {
+            throw new CommonException("包材版本不存在");
+        }
+        Long changeReasonId = changeForm.getChangeReasonId();
+        PackingVersionChangeReasonEntity reasonEntity = packingVersionChangeReasonMapper.selectById(changeReasonId);
+        if (reasonEntity == null) {
+            throw new CommonException("变更原因不存在");
+        }
+        //校验Bom
+        List<BomSimpleVO> bomSimpleList = bomMapper.selectBomSimpleByPackingVersionId(packingVersionId);
+        if (bomSimpleList == null || bomSimpleList.isEmpty()) {
+            throw new CommonException("包材版本不存在关联的BOM");
+        }
+        PackingVersionEntity upgradeEntity = new PackingVersionEntity();
+        upgradeEntity.setMaterialId(versionEntity.getMaterialId());
+        upgradeEntity.setEnableDate(changeForm.getNewEnableDate());
+        upgradeEntity.setDisableDate(changeForm.getNewDisableDate());
+        upgradeEntity.setChangeType(changeType);
+        upgradeEntity.setChangeReason(changeReasonId);
+        upgradeEntity.setFromVersionId(versionEntity.getId());
+        upgradeEntity.setDescription(changeForm.getChangeDescription());
+        upgradeEntity.setRemark(changeForm.getRemark());
+        // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
+        if (PackingChangeType.KIT_NUMBER_CHANGE == packingChangeType) {
+            Long kitId = changeForm.getKitId();
+            KitEntity kitEntity = kitService.getById(kitId);
+            if (kitEntity == null) {
+                //是否还要校验套装号是不是当前包材版本引用的套装号
+                throw new CommonException("套装号不存在");
+            }
+            upgradeEntity.setKitId(kitId);
+            upgradeEntity.setMainVersion(versionEntity.getMainVersion());
+            upgradeEntity.setSubVersion(1);
+        }
+        if (PackingChangeType.MAIN_VERSION_CHANGE == packingChangeType) {
+            upgradeEntity.setKitId(versionEntity.getKitId());
+            upgradeEntity.setMainVersion(versionEntity.getMainVersion() + 1);
+            upgradeEntity.setSubVersion(1);
+        }
+        if (PackingChangeType.SUB_VERSION_CHANGE == packingChangeType) {
+            upgradeEntity.setKitId(versionEntity.getKitId());
+            upgradeEntity.setMainVersion(versionEntity.getMainVersion());
+            upgradeEntity.setSubVersion(versionEntity.getSubVersion() + 1);
+        }
+        this.save(upgradeEntity);
+        //审批预留注释
+        //需要再次查询所关联的所有bom和包材，然后进行升级
+        Set<Long> productIds = new HashSet<>(bomSimpleList.size());
+        for (BomSimpleVO bomSimpleVO : bomSimpleList) {
+            LocalDate enableDate = bomSimpleVO.getEnableDate();
+            LocalDate disableDate = bomSimpleVO.getDisableDate();
+            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
+            if (enableStaus == EnableStaus.ENABLE || enableStaus == EnableStaus.WAIT_ENABLE) {
+                productIds.add(bomSimpleVO.getMaterialId());
+            }
+        }
+        List<BomEntity> bomList = bomService.getAvailBomByProductIds(productIds);
+        Set<Long> bomIdSet = new HashSet<>(bomList.size());
+        for (BomEntity bomEntity : bomList) {
+            bomIdSet.add(bomEntity.getId());
+        }
+        List<BomForPackingUpgradeForm> bomFormList = changeForm.getBomFormList();
+        List<Long> bomIds = bomFormList.stream().map(BomForPackingUpgradeForm::getBomId).distinct().toList();
+        List<BomEntity> bomEntities = bomService.listByIds(bomIds);
+        Map<Long, BomEntity> bomIdMap = bomEntities.stream().filter(Objects::nonNull).filter(e -> e.getId() != null).collect(Collectors.toMap(BomEntity::getId, Function.identity(), (v1, v2) -> v2));
+        // 再次查询所关联的包材，再次校验包材
+        List<BomDetailPackingVO> bomDetailPackingList = bomDetailMapper.selectBomDetailAndPackingByBomIds(bomIdSet);
+        Set<Long> linkedVersionIds = bomDetailPackingList.stream().filter(e -> e != null && e.getVersionId() != null).map(BomDetailPackingVO::getVersionId).collect(Collectors.toSet());
+        List<Long> packingIds = bomFormList.stream().map(BomForPackingUpgradeForm::getPackingList).filter(e -> e != null && !e.isEmpty()).flatMap(List::stream).map(PackingForPackingUpgradeForm::getPackingId).distinct().toList();
+        for (Long packingId : packingIds) {
+            if (!linkedVersionIds.contains(packingId)) {
+                throw new CommonException("包材ID为" + packingId + "的包材不在当前包材版本所关联的包材中");
+            }
+        }
+        // 校验关联包材的套装号
+        if (packingChangeType == PackingChangeType.KIT_NUMBER_CHANGE) {
+            //目前只校验了套装号是否存在，未校验套装号是否是当前包材版本可以引用的套装号
+            List<Long> kitIds = bomFormList.stream().map(BomForPackingUpgradeForm::getPackingList).filter(e -> e != null && !e.isEmpty()).flatMap(List::stream).map(PackingForPackingUpgradeForm::getKitId).distinct().toList();
+            Map<Long, Boolean> kitIdExistsMap = kitService.checkKitIdsExists(kitIds);
+        }
+        List<PackingVersionEntity> packingVersionEntityList = packingVersionMapper.selectByIds(packingIds);
+        Map<Long, PackingVersionEntity> packingIdMap = packingVersionEntityList.stream().filter(Objects::nonNull).filter(e -> e.getId() != null).collect(Collectors.toMap(PackingVersionEntity::getId, Function.identity(), (v1, v2) -> v2));
+        List<BomEntity> bomInsertList = new ArrayList<>(bomFormList.size());
+        List<BomEntity> bomUpdateList = new ArrayList<>(bomFormList.size());
+        List<PackingVersionEntity> packingInsertList = new ArrayList<>(bomFormList.size());
+        List<PackingVersionEntity> packingUpdateList = new ArrayList<>(bomFormList.size());
+        for (BomForPackingUpgradeForm upgradeForm : bomFormList) {
+            Long bomId = upgradeForm.getBomId();
+            BomEntity originBom = bomIdMap.get(bomId);
+            if (!bomIdSet.contains(bomId)) {
+                throw new CommonException("BOM ID为" + bomId + "的BOM不在当前包材版本所关联的BOM中");
+            }
+            Boolean newVersionRetained = upgradeForm.getNewVersionRetained();
+            List<PackingForPackingUpgradeForm> packingList = upgradeForm.getPackingList();
+            if (newVersionRetained && (packingList == null || packingList.isEmpty())) {
+                throw new CommonException("BOM ID为" + bomId + "的BOM在新版本中保留，但新包材版本为空");
+            }
+            if (!newVersionRetained) {
+                LocalDate disableDate = upgradeForm.getDisableDate();
+                if (disableDate != null) {
+                    BomEntity updateBomEntity = new BomEntity();
+                    updateBomEntity.setId(bomId);
+                    updateBomEntity.setVersion(originBom.getVersion());
+                    updateBomEntity.setDisableDate(disableDate);
+                    bomUpdateList.add(updateBomEntity);
+                }
+                continue;
+            }
+            long newBomId = snowflakeService.getId();
+            BomEntity newBomEntity = new BomEntity();
+            newBomEntity.setId(newBomId);
+            newBomEntity.setMaterialId(originBom.getMaterialId());
+            // 包材的套装号，和包材版本是不是双向绑定？
+            // bom的套装号是不是也要同步更新
+            newBomEntity.setEnableDate(upgradeForm.getNewEnableDate());
+            newBomEntity.setDisableDate(upgradeForm.getNewDisableDate());
+            newBomEntity.setEnableStatus(EnableStaus.calculateStatus(newBomEntity.getEnableDate(), newBomEntity.getDisableDate()).getCode());
+            newBomEntity.setFromId(originBom.getId());
+            // 新bom版本号
+            // 变更规则：1套装号变更：bom主版本号 +1 包材主版本号，子版本好变更：bom子版本号+1
+            if (packingChangeType == PackingChangeType.KIT_NUMBER_CHANGE) {
+                newBomEntity.setMainVersion(originBom.getMainVersion() + 1);
+                newBomEntity.setSubVersion(originBom.getSubVersion());
+            }
+            if (packingChangeType == PackingChangeType.SUB_VERSION_CHANGE || packingChangeType == PackingChangeType.MAIN_VERSION_CHANGE) {
+                newBomEntity.setMainVersion(originBom.getMainVersion());
+                newBomEntity.setSubVersion(originBom.getSubVersion() + 1);
+            }
+            bomInsertList.add(newBomEntity);
+            for (PackingForPackingUpgradeForm packingUpgradeForm : packingList) {
+                Long packingId = packingUpgradeForm.getPackingId();
+                PackingVersionEntity originPackingEntity = packingIdMap.get(packingId);
+                if (originPackingEntity == null) {
+                    throw new CommonException("包材ID为" + packingId + "的包材不存在");
+                }
+                PackingVersionEntity newPackingEntity = new PackingVersionEntity();
+                newPackingEntity.setMaterialId(originPackingEntity.getMaterialId());
+
+
+                LocalDate disableDate = packingUpgradeForm.getDisableDate();
+                if (disableDate != null) {
+                    PackingVersionEntity updatePackingEntity = new PackingVersionEntity();
+                    updatePackingEntity.setId(packingId);
+                    updatePackingEntity.setVersion(originPackingEntity.getVersion());
+                    updatePackingEntity.setDisableDate(disableDate);
+                    packingUpdateList.add(updatePackingEntity);
+                }
+
+            }
+
+        }
+
     }
 
     @Override
@@ -351,33 +562,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         Set<Long> materialIds = new HashSet<>(productIds);
         //根据bom id集合批量查询所关联的所有包材版本
         List<BomDetailPackingVO> bomDetailPackingList = bomDetailMapper.selectBomDetailAndPackingByBomIds(bomIds);
-        Map<Long, List<BomDetailPackingVO>> bomIdPackingMap = new HashMap<>(64);
-        Set<Long> KitIds = new HashSet<>(bomDetailPackingList.size());
+        //按照bom id分组
+        Map<Long, List<BomDetailPackingVO>> bomIdPackingMap = new HashMap<>(bomDetailPackingList.size());
+        // 如果多个bom引用了同一个包材的不同版本，升级到同一个最新版本
+        // todo 周一继续
         for (BomDetailPackingVO bomDetailPackingVO : bomDetailPackingList) {
+            Long bomId = bomDetailPackingVO.getBomId();
+            bomIdPackingMap.computeIfAbsent(bomId, k -> new ArrayList<>()).add(bomDetailPackingVO);
             materialIds.add(bomDetailPackingVO.getMaterialId());
-            bomIdPackingMap.computeIfAbsent(bomDetailPackingVO.getBomId(), k -> new ArrayList<>()).add(bomDetailPackingVO);
-            KitIds.add(bomDetailPackingVO.getKitId());
         }
-        //查询包材版本对应的最新套装号
-        Map<Long, KitLatestAvailableVersionVO> kitLatestAvailableVersionMap = new HashMap<>();
-        if (packingChangeType == PackingChangeType.KIT_NUMBER_CHANGE) {
-            kitLatestAvailableVersionMap = kitService.getKitLatestAvailableVersionByKitIds(KitIds);
-            for (Long kitId : KitIds) {
-                if (!kitLatestAvailableVersionMap.containsKey(kitId) || kitLatestAvailableVersionMap.get(kitId).getLatestKit() == null || Objects.equals(kitLatestAvailableVersionMap.get(kitId).getLatestKit().getId(), kitId)) {
-                    // todo 提示词优化
-                    throw new CommonException("存在没有新套装号的包材版本！");
-                }
-            }
-        }
-        List<KitEntity> kitEntityList = kitService.listByIds(KitIds);
-        Map<Long, KitEntity> kitIdMap = kitEntityList.stream().filter(Objects::nonNull).filter(e -> e.getId() != null).collect(Collectors.toMap(KitEntity::getId, Function.identity(), (v1, v2) -> v2));
         //查询物料信息
         List<MaterialSimpleVO> materialList = materialMapper.selectSimpleMaterialByIds(materialIds);
         Map<Long, MaterialSimpleVO> materialIdMap = materialList.stream().filter(Objects::nonNull).filter(e -> e.getId() != null).collect(Collectors.toMap(MaterialSimpleVO::getId, Function.identity(), (v1, v2) -> v2));
         //构建result
         List<InvolveBomAndProductVO> involveList = new ArrayList<>();
         LocalDate now = LocalDate.now();
-        LocalDate threeYearsLater = now.plusYears(3);
+        LocalDate threeYearsLater = now.plusYears(3L);
         for (Long productId : productIds) {
             MaterialSimpleVO materialSimpleVO = materialIdMap.get(productId);
             if (materialSimpleVO == null) {
@@ -425,6 +625,10 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                 // bom关联的包材版本
                 List<InvolvePackingVO> packingList = new ArrayList<>(currentPackingList.size());
                 for (BomDetailPackingVO bomDetailPackingVO : currentPackingList) {
+                    Long versionId = bomDetailPackingVO.getVersionId();
+                    if (Objects.equals(versionId, packingVersionId)) {
+                        continue;
+                    }
                     Long kitId = bomDetailPackingVO.getKitId();
                     KitEntity kitEntity = kitIdMap.get(kitId);
                     if (kitEntity == null) {
@@ -445,7 +649,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                         continue;
                     }
                     InvolvePackingVO packingVO = new InvolvePackingVO();
-                    packingVO.setPackingId(bomDetailPackingVO.getVersionId());
+                    packingVO.setPackingId(versionId);
                     KitSimpleVO kitSimpleVO = new KitSimpleVO();
                     kitSimpleVO.setKitId(kitEntity.getId());
                     kitSimpleVO.setKitNumber(kitEntity.getKitNumber());
