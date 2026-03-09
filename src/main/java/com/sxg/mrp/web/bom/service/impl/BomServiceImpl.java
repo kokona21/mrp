@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
-import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.utils.StreamUtils;
 import com.sxg.mrp.web.bom.entity.BomEntity;
@@ -41,71 +40,7 @@ import java.util.stream.Collectors;
 public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements BomService {
 
     @Resource
-    private MaterialStorageService materialStorageService;
-
-    @Resource
-    private StorageOrgService storageOrgService;
-
-    @Resource
     private UserService userService;
-
-    /**
-     * 预览包材版本变更引起BOM更新
-     * @param packingVersionId 包材版本id
-     * @param changeType 变更类型
-     * @return 包材版本变更引起BOM更新预览VO
-     */
-    @Override
-    public PackingVersionChangeBomPreviewVO previewChange(Long packingVersionId, Integer changeType) {
-        List<PackingVersionChangeBomPreviewDetailVO> detailList = this.baseMapper.selectPackingVersionChangeBomPreviewDetails(packingVersionId);
-        PackingVersionChangeBomPreviewVO result = new PackingVersionChangeBomPreviewVO();
-        if (detailList == null || detailList.isEmpty()) {
-            return result;
-        }
-        //查库存
-        Set<Long> materialIdSet = new HashSet<>();
-        Set<Long> storageIdSet = new HashSet<>();
-        detailList.forEach(detail -> {
-            materialIdSet.add(detail.getMaterialId());
-            storageIdSet.add(detail.getStorageOrgId());
-        });
-        Map<Long, Map<Long, List<PackingVersionChangeBomPreviewDetailVO>>> groupByStorageAndMaterialMap = detailList.stream().collect(Collectors.groupingBy(PackingVersionChangeBomPreviewDetailVO::getStorageOrgId, Collectors.groupingBy(PackingVersionChangeBomPreviewDetailVO::getMaterialId)));
-        List<MaterialStorageEntity> storageEntityList = materialStorageService.getBatchStorageByOrgAndMaterialId(storageIdSet, materialIdSet);
-        Map<Long, Map<Long, BigDecimal>> groupAndSumMap = storageEntityList.stream().collect(Collectors.groupingBy(MaterialStorageEntity::getStorageOrgId, Collectors.groupingBy(MaterialStorageEntity::getMaterialId, Collectors.reducing(BigDecimal.ZERO, MaterialStorageEntity::getStorageQuantity, BigDecimal::add))));
-        //查库存组织
-        List<StorageOrgEntity> storageOrgEntityList = storageOrgService.listByIds(storageIdSet);
-        Map<Long, StorageOrgEntity> storageOrgIdMap = storageOrgEntityList.stream().collect(Collectors.toMap(StorageOrgEntity::getId, Function.identity(), (v1, v2) -> v2));
-        //按照库存组织+物料去重
-        List<PackingVersionChangeBomPreviewDetailVO> filteredDetailList = detailList.stream().filter(StreamUtils.distinctByProperties(e -> e.getStorageOrgId() + "-" + e.getMaterialId())).toList();
-        //设置库存
-        LocalDate now = LocalDate.now();
-        filteredDetailList.forEach(detail -> {
-            Long storageOrgId = detail.getStorageOrgId();
-            Long materialId = detail.getMaterialId();
-            List<PackingVersionChangeBomPreviewDetailVO> currentOrgMaterialList = groupByStorageAndMaterialMap.getOrDefault(storageOrgId, Map.of()).get(materialId);
-            List<PackingVersionChangeBomChangeVO> changeBomList = new ArrayList<>(currentOrgMaterialList.size());
-            for (PackingVersionChangeBomPreviewDetailVO packingVersionChangeBomPreviewDetailVO : currentOrgMaterialList) {
-                PackingVersionChangeBomChangeVO bomChangeVO = CglibBeanUtils.copy(packingVersionChangeBomPreviewDetailVO, PackingVersionChangeBomChangeVO::new);
-                bomChangeVO.setId(packingVersionChangeBomPreviewDetailVO.getId());
-                bomChangeVO.setMainVersion(packingVersionChangeBomPreviewDetailVO.getMainVersion());
-                bomChangeVO.setSubVersion(packingVersionChangeBomPreviewDetailVO.getSubVersion());
-                bomChangeVO.setEffectiveDate(packingVersionChangeBomPreviewDetailVO.getEffectiveDate());
-                bomChangeVO.setNewMainVersion(packingVersionChangeBomPreviewDetailVO.getMainVersion() + 1);
-                bomChangeVO.setNewSubVersion(1);
-                bomChangeVO.setNewEffectiveDate(now);
-                changeBomList.add(bomChangeVO);
-            }
-            detail.setChangeBomList(changeBomList);
-            detail.setCurrentStock(groupAndSumMap.getOrDefault(storageOrgId, Map.of()).getOrDefault(materialId, BigDecimal.ZERO));
-            detail.setStorageOrgName(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getName());
-            detail.setStorageOrgCode(storageOrgIdMap.getOrDefault(storageOrgId, new StorageOrgEntity()).getCode());
-        });
-        // 计算此包材版本涉及到的产品数和有效bOM数
-        result.setBomCount(( (int) detailList.stream().filter(StreamUtils.distinctByProperties(PackingVersionChangeBomPreviewDetailVO::getId)).count()));
-        result.setProductCount(materialIdSet.size());
-        result.setDetailList(filteredDetailList);
-        return result;
-    }
 
     /**
      * 分页查询BOM列表
@@ -165,19 +100,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
      * @return 可用的BOM列表
      */
     @Override
-    public List<BomEntity> getAvailBomByProductIds(Collection<Long> productIds) {
+    public List<BomEntity> getAllBomByProductIds(Collection<Long> productIds) {
         LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
         queryWrapper.in(BomEntity::getMaterialId, productIds);
-        List<BomEntity> bomEntityList = this.list(queryWrapper);
-        List<BomEntity> availableBomList = new ArrayList<>(bomEntityList.size());
-        for (BomEntity bomEntity : bomEntityList) {
-            LocalDate enableDate = bomEntity.getEnableDate();
-            LocalDate disableDate = bomEntity.getDisableDate();
-            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
-            if (enableStaus == EnableStaus.WAIT_ENABLE || enableStaus == EnableStaus.ENABLE) {
-                availableBomList.add(bomEntity);
-            }
-        }
-        return availableBomList;
+        return this.list(queryWrapper);
     }
 }

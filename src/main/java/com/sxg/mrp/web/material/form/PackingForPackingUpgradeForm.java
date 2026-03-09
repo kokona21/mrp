@@ -35,13 +35,6 @@ public class PackingForPackingUpgradeForm implements Serializable {
     private LocalDate disableDate;
 
     /**
-     * 套装Id
-     */
-    @Schema(description = "套装id")
-    @NotNull(message = "套装id不能为空")
-    private Long kitId;
-
-    /**
      * 新版本启用日期
      */
     @Schema(description = "新版本启用日期")

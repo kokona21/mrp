@@ -19,14 +19,6 @@ import java.util.List;
 public interface BomService extends IService<BomEntity> {
 
     /**
-     * 预览包材版本变更引起BOM更新
-     * @param packingVersionId 包材版本id
-     * @param changeType 变更类型
-     * @return 包材版本变更引起BOM更新预览VO
-     */
-    PackingVersionChangeBomPreviewVO previewChange(Long packingVersionId, Integer changeType);
-
-    /**
      * 分页查询BOM列表
      * @param queryForm 查询表单
      * @return BOM列表分页结果
@@ -45,5 +37,5 @@ public interface BomService extends IService<BomEntity> {
      * @param productIds 产品id集合
      * @return 可用BOM列表
      */
-    List<BomEntity> getAvailBomByProductIds(Collection<Long> productIds);
+    List<BomEntity> getAllBomByProductIds(Collection<Long> productIds);
 }

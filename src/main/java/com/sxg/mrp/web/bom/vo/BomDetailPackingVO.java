@@ -45,6 +45,7 @@ public class BomDetailPackingVO implements Serializable {
      */
     private BigDecimal childQuantity;
 
+
     /**
      * 套装号
      */

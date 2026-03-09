@@ -48,13 +48,6 @@ public class PackingVersionChangeForm implements Serializable {
     private Long changeReasonId;
 
     /**
-     * 套装id
-     */
-    @Schema(description = "套装号id")
-    @NotNull(message = "套装号id不能为空")
-    private Long kitId;
-
-    /**
      * 新版本启用日期
      */
     @Schema(description = "新版本启用日期")
