@@ -84,16 +84,16 @@ public class PackingVersionController {
 
     @GetMapping("/validatePackingVersionAvailable/{packingMaterialId}")
     @Operation(summary = "验证包材版本是否可用", description = "验证包材版本是否可用")
-    public void validatePackingVersionAvailable(@PathVariable("packingMaterialId") @Schema(description = "包材物料id") Long packingMaterialId, @RequestParam("setNumber") @Schema(description = "套装号") Integer setNumber, @RequestParam("mainVersion") @Schema(description = "主版本号") Integer mainVersion, @RequestParam("subVersion") @Schema(description = "子版本号") Integer subVersion) {
-        if (packingMaterialId == null || setNumber == null || mainVersion == null || subVersion == null) {
+    public void validatePackingVersionAvailable(@PathVariable @Schema(description = "包材物料id") Long packingMaterialId, @RequestParam("kitNumber") @Schema(description = "套装号") Integer kitNumber, @RequestParam("mainVersion") @Schema(description = "主版本号") Integer mainVersion, @RequestParam("subVersion") @Schema(description = "子版本号") Integer subVersion) {
+        if (packingMaterialId == null || kitNumber == null || mainVersion == null || subVersion == null) {
             throw new CommonException("参数不能为空");
         }
-        packingVersionService.validatePackingVersionAvailable(packingMaterialId, setNumber, mainVersion, subVersion);
+        packingVersionService.validatePackingVersionAvailable(packingMaterialId, kitNumber, mainVersion, subVersion);
     }
 
     @GetMapping("/getPackingVersionDetail/{packingVersionId}")
     @Operation(summary = "获取包材版本详情", description = "获取包材版本详情")
-    public PackingVersionDetailVO getPackingVersionDetail(@PathVariable("packingVersionId") @Schema(description = "包材版本ID") Long packingVersionId) {
+    public PackingVersionDetailVO getPackingVersionDetail(@PathVariable @Schema(description = "包材版本ID") Long packingVersionId) {
         return packingVersionService.getPackingVersionDetail(packingVersionId);
     }
 

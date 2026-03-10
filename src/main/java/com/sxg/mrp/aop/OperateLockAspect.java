@@ -5,19 +5,27 @@ import com.sxg.mrp.aop.annotation.OperateLock;
 import com.sxg.mrp.enums.OperateLockType;
 import com.sxg.mrp.exception.OperateLockException;
 import com.sxg.mrp.helper.OperateLockHelper;
+import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.utils.SpringElUtils;
 import com.sxg.mrp.vo.OperateLockVO;
 import com.sxg.mrp.web.user.UserInfoVO;
+import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author: jisai
@@ -33,6 +41,20 @@ public class OperateLockAspect {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    @Resource
+    private ApplicationContext applicationContext;
+
+    private final Map<OperateLockType, OperateLockStrategy> operateLockStrategyMap = new HashMap<>(OperateLockType.values().length);
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void initStrategy() {
+        OperateLockType[] values = OperateLockType.values();
+        for (OperateLockType value : values) {
+            OperateLockStrategy strategy = applicationContext.getBean(value.getBizServiceClass());
+            operateLockStrategyMap.put(value, strategy);
+        }
+    }
+
     @Around(value = "@annotation(lock)", argNames = "joinPoint, lock")
     public Object around(ProceedingJoinPoint joinPoint, OperateLock lock) throws Throwable {
         Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
@@ -44,10 +66,12 @@ public class OperateLockAspect {
             username = ((UserInfoVO) StpUtil.getSession().get("userInfo")).getUsername();
         }
         OperateLockType operateLockType = lock.type();
-        String prefix = "operate:lock:" + operateLockType.getBusinessName();
+        String prefix = "operate:lock:" + operateLockType.getBusinessKey();
         Long dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId(), Long.class);
-
-        String lockKey = prefix + ":" + dateId;
+        OperateLockStrategy bizService = operateLockStrategyMap.get(operateLockType);
+        Long mainLockId = bizService.getMainLockId(dateId);
+        List<Long> relatedIdList = bizService.getRelatedLockIdList(mainLockId);
+        String lockKey = prefix + ":" + mainLockId;
         boolean startStep = lock.startStep();
         boolean locked;
         if (startStep) {

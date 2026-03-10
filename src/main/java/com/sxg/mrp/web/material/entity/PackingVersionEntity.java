@@ -60,6 +60,12 @@ public class PackingVersionEntity extends BaseEntity {
     private LocalDate disableDate;
 
     /**
+     * 启用状态 推导字段，此处仅供查询
+     */
+    @TableField("enable_status")
+    private Integer enableStatus;
+
+    /**
      * 审批id
      */
     @TableField("approval_id")

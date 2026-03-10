@@ -2,6 +2,7 @@ package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.vo.*;
@@ -11,7 +12,7 @@ import jakarta.validation.Valid;
  * @author: jisai
  * @date: 2025/10/28 14:38
  */
-public interface PackingVersionService extends IService<PackingVersionEntity> {
+public interface PackingVersionService extends IService<PackingVersionEntity>, OperateLockStrategy {
 
     /**
      * 包材版本变更预览
@@ -42,11 +43,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity> {
     /**
      * 验证包材版本是否可用
      * @param packingMaterialId 包材物料id
-     * @param setNumber 套装号
+     * @param kitNumber 套装号
      * @param mainVersion 主版本号
      * @param subVersion 子版本号
      */
-    void validatePackingVersionAvailable(Long packingMaterialId, Integer setNumber, Integer mainVersion, Integer subVersion);
+    void validatePackingVersionAvailable(Long packingMaterialId, Integer kitNumber, Integer mainVersion, Integer subVersion);
 
     /**
      * 保存包材版本变更

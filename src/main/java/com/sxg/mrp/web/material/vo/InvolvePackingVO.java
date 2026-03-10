@@ -1,6 +1,5 @@
 package com.sxg.mrp.web.material.vo;
 
-import com.sxg.mrp.web.kit.vo.KitForPackingVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -89,7 +88,7 @@ public class InvolvePackingVO implements Serializable {
      * 新套装号
      */
     @Schema(description = "新套装号")
-    private KitForPackingVO newKit;
+    private Integer newKitNumber;
 
     /**
      * 新包材主版本号

@@ -1,5 +1,6 @@
 package com.sxg.mrp.enums;
 
+import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import lombok.Getter;
 
 /**
@@ -12,17 +13,26 @@ public enum OperateLockType {
     /**
      * 包材操作锁
      */
-    PACKING_OPERATE("packingUpgrade"),
+    PACKING_OPERATE("packingUpgrade", "包材版本变更", null),
 
     /**
      * 套装号操作锁
      */
-    KIT_OPERATE("kitUpgrade")
+    KIT_OPERATE("kitUpgrade", "套装号升级", null)
 
     ;
+    private final String businessKey;
+
     private final String businessName;
 
-    OperateLockType(String businessName) {
+    /**
+     * 操作锁策略类
+     */
+    private final Class<? extends OperateLockStrategy> bizServiceClass;
+
+    OperateLockType(String businessKey, String businessName, Class<? extends OperateLockStrategy> bizServiceClass) {
+        this.businessKey = businessKey;
         this.businessName = businessName;
+        this.bizServiceClass = bizServiceClass;
     }
 }

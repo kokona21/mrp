@@ -71,5 +71,25 @@ public class BomDetailPackingVO implements Serializable {
      */
     private LocalDate disableDate;
 
+    /**
+     * 乐观锁版本
+     */
+    private Long version;
+
+    /**
+     * 新的套装号
+     */
+    private Integer newKitNumber;
+
+    /**
+     * 新的包材主版本号
+     */
+    private Integer newMainVersion;
+
+    /**
+     * 新的包材子版本号
+     */
+    private Integer newSubVersion;
+
 
 }
