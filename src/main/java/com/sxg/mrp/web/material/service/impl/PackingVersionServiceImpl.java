@@ -635,24 +635,20 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                 }
             }
         }
+        // todo 审批未确定
         if (!bomInsertList.isEmpty()) {
-            // todo 审批
             bomService.saveBatch(bomInsertList);
         }
         if (!bomUpdateList.isEmpty()) {
-            // todo 审批
             bomService.updateBatchById(bomUpdateList);
         }
         if (!packingInsertList.isEmpty()) {
-            // todo 审批
             this.saveBatch(packingInsertList);
         }
         if (!packingUpdateList.isEmpty()) {
-            // todo 审批
             this.updateBatchById(packingUpdateList);
         }
         if (!bomDetailInsertList.isEmpty()) {
-            // todo 审批
             bomDetailMapper.insert(bomDetailInsertList);
         }
     }

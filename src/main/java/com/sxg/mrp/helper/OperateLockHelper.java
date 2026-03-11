@@ -154,11 +154,12 @@ public class OperateLockHelper {
             --
             -- return:
             --   0  -> failed
-            --   >0  -> success
+            --  >0  -> success
             
             local sessionKey = KEYS[1]
             local sessionResourcesKey = KEYS[2]
             
+            -- 当前会话的key与sessionKey一致
             local sessionId = ARGV[1]
             local owner = ARGV[2]
             local ownerName = ARGV[3]
@@ -171,18 +172,23 @@ public class OperateLockHelper {
             local nowSec = tonumber(nowData[1])
             local expireAt = nowSec + ttl
             
-            -- 1. 先检查所有资源是否被其他 session 占用
+            -- 1. 先检查业务数据资源是否被占用
+            local holderOwner = redis.call('HGET', sessionKey, 'owner')
+            if holderOwner and holderOwner ~= owner then
+                -- 业务数据资源被其他 session 占用 直接失败
+                return 0
+            end
+            
+            -- 2. 再检查所有关联资源是否被其他 session 占用
             for i = 8, #ARGV do
                 local resourceKey = ARGV[i]
                 local holderSessionId = redis.call('GET', resourceKey)
-            
                 if holderSessionId and holderSessionId ~= sessionId then
                     -- 任一资源被其他 session 占用，直接失败
                     return 0
                 end
             end
-            
-            -- 2. 所有资源检查通过后，统一写入/续期资源占用
+            -- 3. 所有资源检查通过后，统一写入/续期资源占用
             for i = 8, #ARGV do
                 local resourceKey = ARGV[i]
             
@@ -196,7 +202,7 @@ public class OperateLockHelper {
             -- sessionResourcesKey 也设置过期时间
             redis.call('EXPIRE', sessionResourcesKey, ttl)
             
-            -- 3. 更新会话详情
+            -- 4. 更新会话详情
             local reentry = redis.call('HGET', sessionKey, 'reentry')
             if not reentry then
                 -- 第一次创建

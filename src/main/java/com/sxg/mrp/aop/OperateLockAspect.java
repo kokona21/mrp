@@ -50,7 +50,11 @@ public class OperateLockAspect {
     public void initStrategy() {
         OperateLockType[] values = OperateLockType.values();
         for (OperateLockType value : values) {
-            OperateLockStrategy strategy = applicationContext.getBean(value.getBizServiceClass());
+            Class<? extends OperateLockStrategy> bizServiceClass = value.getBizServiceClass();
+            if (bizServiceClass == null) {
+                continue;
+            }
+            OperateLockStrategy strategy = applicationContext.getBean(bizServiceClass);
             operateLockStrategyMap.put(value, strategy);
         }
     }
