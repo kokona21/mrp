@@ -8,6 +8,9 @@ import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.vo.*;
 import jakarta.validation.Valid;
 
+import java.util.Collection;
+import java.util.List;
+
 /**
  * @author: jisai
  * @date: 2025/10/28 14:38
@@ -68,4 +71,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity>, O
      * @return 涉及的BOM和产品VO
      */
     InvolveVO previewPackingVersionChangeInvolveBomAndProduct(@Valid PackingVersionChangePreviewForm packingVersionChangePreviewForm);
+
+    /**
+     * 根据物料id批量查询可用的包材版本
+      * @param materialIds 物料id集合
+      * @return 可用的包材版本列表
+     */
+    List<PackingVersionEntity> getAllAvailablePackingVersionByMaterialIds(Collection<Long> materialIds);
 }

@@ -41,7 +41,7 @@ public class PackingVersionAddForm implements Serializable {
     @NotNull(message = "套装号不能为空")
     @Min(value = 5, message = "套装号不能小于5")
     @Max(value = 65535, message = "套装号不能超过65535")
-    private Integer setNumber;
+    private Integer kitNumber;
 
     @Schema(description = "备注")
     @Length(max = 200, message = "备注长度不能超过200个字符")

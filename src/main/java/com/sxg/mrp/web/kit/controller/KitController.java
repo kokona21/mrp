@@ -67,21 +67,21 @@ public class KitController {
     }
 
     @PostMapping("/previewKitUpgrade/{kitId}")
-    @Operation(summary = "套装号升级预览", description = "套装号升级预览")
+    @Operation(summary = "套装号升级预览(第一步)", description = "套装号升级预览")
     @OperateLock(dataId = "#kitId", type = OperateLockType.KIT_OPERATE, stepName = "套装号升级预览", startStep = true)
     public KitUpgradePreviewVO previewKitUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
         return kitService.previewKitUpgrade(kitId);
     }
 
     @PostMapping("/getKitDetailForUpgrade/{kitId}")
-    @Operation(summary = "根据套装号id查询套装号详情", description = "根据套装号id查询套装号详情")
+    @Operation(summary = "根据套装号id查询套装号详情(第二步：更新用)", description = "根据套装号id查询套装号详情(更新用)")
     @OperateLock(dataId = "#kitId", type = OperateLockType.KIT_OPERATE, stepName = "根据套装号id查询套装号详情")
     public List<KitDetailVO> getKitDetailForUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
         return kitDetailService.getDetailByKitId(kitId);
     }
 
     @PostMapping("/upgradeKit")
-    @Operation(summary = "升级套装号", description = "升级套装号")
+    @Operation(summary = "升级套装号(第三步：保存)", description = "升级套装号(第三步：保存)")
     @OperateLock(dataId = "#upgradeForm.originId", type = OperateLockType.KIT_OPERATE, stepName = "升级套装号", finalStep = true)
     public void upgradeKit(@Valid @RequestBody KitUpgradeForm upgradeForm) {
         kitService.upgradeKit(upgradeForm);

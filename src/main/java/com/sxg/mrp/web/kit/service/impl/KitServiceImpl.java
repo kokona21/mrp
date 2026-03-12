@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -420,7 +421,25 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
      */
     @Override
     public Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds) {
-    //    todo 周一继续
-        return null;
+        if (kitIds == null || kitIds.isEmpty()) {
+            return Map.of();
+        }
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.select(KitEntity::getId);
+        queryWrapper.in(KitEntity::getId, kitIds);
+        List<KitEntity> kitEntities = this.list(queryWrapper);
+        Map<Long, KitEntity> kitIdMap = kitEntities.stream().filter(e -> e != null && e.getId() != null).collect(Collectors.toMap(KitEntity::getId, Function.identity(), (v1, v2) -> v2));
+        Map<Long, Boolean> kitIdExistsMap = new HashMap<>(kitIdMap.size());
+        for (Long kitId : kitIds) {
+            kitIdExistsMap.put(kitId, kitIdMap.containsKey(kitId));
+        }
+        return kitIdExistsMap;
+    }
+
+    @Override
+    public boolean checkKitIdExists(Long kitId) {
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.eq(KitEntity::getId, kitId);
+        return this.exists(queryWrapper);
     }
 }

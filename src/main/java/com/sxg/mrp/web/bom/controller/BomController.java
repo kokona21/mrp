@@ -1,9 +1,11 @@
 package com.sxg.mrp.web.bom.controller;
 
 import com.sxg.common.PageResult;
+import com.sxg.mrp.web.bom.form.BomAddFirstStepForm;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.service.BomDetailService;
 import com.sxg.mrp.web.bom.service.BomService;
+import com.sxg.mrp.web.bom.vo.BomAddFirstStepResultVO;
 import com.sxg.mrp.web.bom.vo.BomDetailVO;
 import com.sxg.mrp.web.bom.vo.BomVO;
 import com.sxg.mrp.web.bom.vo.HistoryBomVO;
@@ -32,22 +34,9 @@ public class BomController {
     @Resource
     private BomDetailService bomDetailService;
 
-    //@GetMapping("/previewChange")
-    //@Operation(summary = "预览包材版本变更引起BOM更新", description = "预览包材版本变更引起BOM更新")
-    //@OperateLock(dataId = "#packingVersionId", businessName = "packingVersionAndBomChange", stepName = "预览包材版本变更引起BOM更新")
-    //public PackingVersionChangeBomPreviewVO previewChange(@RequestParam("packingVersionId") @Schema(description = "包材版本id") Long packingVersionId, @RequestParam("changeType") @Schema(description = "变更类型") Integer changeType) {
-    //    if (packingVersionId == null || changeType == null) {
-    //        throw new CommonException("参数不能为空");
-    //    }
-    //    if (!PackingChangeType.validateCode(changeType)) {
-    //        throw new CommonException("包材变更类型不合法");
-    //    }
-    //    return bomService.previewChange(packingVersionId, changeType);
-    //}
-
     @GetMapping("/getBomDetail/{bomId}")
     @Operation(summary = "获取bom详情", description = "获取bom详情")
-    public List<BomDetailVO> getBomDetail(@PathVariable("bomId") @Schema(description = "bom主键id") Long bomId) {
+    public List<BomDetailVO> getBomDetail(@PathVariable @Schema(description = "bom主键id") Long bomId) {
         return bomDetailService.getBomDetail(bomId);
     }
 
@@ -59,8 +48,14 @@ public class BomController {
 
     @GetMapping("/getHistoryBom/{bomId}")
     @Operation(summary = "获取历史版本BOM", description = "获取历史版本BOM")
-    public List<HistoryBomVO> getHistoryBom(@PathVariable("bomId") @Schema(description = "bomId") Long bomId) {
+    public List<HistoryBomVO> getHistoryBom(@PathVariable @Schema(description = "bomId") Long bomId) {
         return bomService.getHistoryBom(bomId);
+    }
+
+    @PostMapping("/addBomFirstStep")
+    @Operation(summary = "添加BOM", description = "添加BOM")
+    public List<BomAddFirstStepResultVO> addBomFirstStep(@Valid @RequestBody BomAddFirstStepForm stepForm) {
+        return bomService.addBomFirstStep(stepForm);
     }
 
 }

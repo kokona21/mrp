@@ -90,4 +90,11 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy {
      * @return 套装号id是否存在Map映射
      */
     Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds);
+
+    /**
+     * 检查套装号是否存在
+     * @param kitId 套装号id
+     * @return 套装号id是否存在
+     */
+    boolean checkKitIdExists(Long kitId);
 }

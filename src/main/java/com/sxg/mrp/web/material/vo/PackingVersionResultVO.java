@@ -59,7 +59,7 @@ public class PackingVersionResultVO implements Serializable {
      * 套装号
      */
     @Schema(description = "套装号")
-    private Integer setNumber;
+    private Integer kitNumber;
 
     /**
      * 启用时间

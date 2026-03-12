@@ -6,25 +6,24 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
-import com.sxg.mrp.utils.CglibBeanUtils;
-import com.sxg.mrp.utils.StreamUtils;
 import com.sxg.mrp.web.bom.entity.BomEntity;
+import com.sxg.mrp.web.bom.form.BomAddFirstStepForm;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
+import com.sxg.mrp.web.bom.form.BomSubMaterialForm;
 import com.sxg.mrp.web.bom.mapper.BomMapper;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.*;
-import com.sxg.mrp.web.material.entity.MaterialStorageEntity;
-import com.sxg.mrp.web.material.entity.StorageOrgEntity;
-import com.sxg.mrp.web.material.service.MaterialStorageService;
-import com.sxg.mrp.web.material.service.StorageOrgService;
+import com.sxg.mrp.web.kit.service.KitDetailService;
+import com.sxg.mrp.web.kit.service.KitService;
+import com.sxg.mrp.web.material.entity.PackingVersionEntity;
+import com.sxg.mrp.web.material.service.MaterialService;
+import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -41,6 +40,18 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
 
     @Resource
     private UserService userService;
+
+    @Resource
+    private MaterialService materialService;
+
+    @Resource
+    private KitService kitService;
+
+    @Resource
+    private KitDetailService kitDetailService;
+
+    @Resource
+    private PackingVersionService packingVersionService;
 
     /**
      * 分页查询BOM列表
@@ -104,5 +115,47 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
         queryWrapper.in(BomEntity::getMaterialId, productIds);
         return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<BomAddFirstStepResultVO> addBomFirstStep(BomAddFirstStepForm stepForm) {
+        Long kitId = stepForm.getKitId();
+        Long materialId = stepForm.getMaterialId();
+        List<BomSubMaterialForm> subList = stepForm.getSubList();
+        if (subList == null || subList.isEmpty()) {
+            throw new CommonException("当前子物料列表为空");
+        }
+        boolean isProduction = materialService.isProduction(materialId);
+        if (isProduction) {
+            throw new CommonException("当前物料不是产成品物料，不能添加BOM");
+        }
+        boolean kitIdExists = kitService.checkKitIdExists(kitId);
+        if (!kitIdExists) {
+            throw new CommonException("当前套装号不存在");
+        }
+        Map<Long, BomSubMaterialForm> subMaterialMap = subList.stream().collect(Collectors.toMap(BomSubMaterialForm::getMaterialId, Function.identity(), (v1, v2) -> v2));
+        if (subMaterialMap.size() != subList.size()) {
+            throw new CommonException("当前子物料列表存在重复物料");
+        }
+        // 检查当前物料是否全部包含在指定套装号中
+        Set<Long> materialIdSet = subMaterialMap.keySet();
+        boolean isAllInKit = kitDetailService.checkAllMaterialInKit(materialIdSet, kitId);
+        if (!isAllInKit) {
+            throw new CommonException("当前物料不全部包含在指定套装号中");
+        }
+        List<PackingVersionEntity> currentMaterialAllAvailablePackingVersions = packingVersionService.getAllAvailablePackingVersionByMaterialIds(materialIdSet);
+        Map<Long, List<PackingVersionEntity>> groupByMaterialIdMap = currentMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(PackingVersionEntity::getMaterialId));
+        Map<String, List<PackingVersionEntity>> groupByMaterialIdAndKitNumberAndMainVersionMap = currentMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(e -> e.getMaterialId() + "" + e.getKitNumber() + e.getMainVersion()));
+        int size = 1;
+        for (List<PackingVersionEntity> value : groupByMaterialIdAndKitNumberAndMainVersionMap.values()) {
+            size *= value.size();
+        }
+        List<BomAddFirstStepResultVO> resultVOList = new ArrayList<>(size);
+        for (Map.Entry<Long, List<PackingVersionEntity>> entry : groupByMaterialIdMap.entrySet()) {
+            Long currentMaterial = entry.getKey();
+            // todo 明天继续
+            log.info("currentMaterial: {}", currentMaterial);
+        }
+        return resultVOList;
     }
 }

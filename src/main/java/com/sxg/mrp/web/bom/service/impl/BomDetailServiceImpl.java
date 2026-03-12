@@ -61,8 +61,7 @@ public class BomDetailServiceImpl extends ServiceImpl<BomDetailMapper, BomDetail
             bomDetailVO.setMaterialName(materialEntity != null ? materialEntity.getMaterialName() : null);
             bomDetailVO.setMaterialSpec(materialEntity != null ? materialEntity.getMaterialSpec() : null);
             bomDetailVO.setChildQuantity(item.getChildQuantity());
-            // todo 套装号
-            //bomDetailVO.setSetNumber(packingVersionEntity.getSetNumber());
+            bomDetailVO.setKitNumber(packingVersionEntity.getKitNumber());
             bomDetailVO.setMainVersion(packingVersionEntity.getMainVersion());
             bomDetailVO.setSubVersion(packingVersionEntity.getSubVersion());
             result.add(bomDetailVO);

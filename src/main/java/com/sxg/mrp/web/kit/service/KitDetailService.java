@@ -5,6 +5,7 @@ import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.vo.KitDetailVO;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -32,4 +33,12 @@ public interface KitDetailService extends IService<KitDetailEntity> {
      * @param details 套装号详情
      */
     void updateKitDetailByKitIdAndDetail(Long kitId, List<KitDetailAddForm> details);
+
+    /**
+     * 检查所有物料是否都在套装号中
+     * @param materials 物料列表
+     * @param kitId 套装号id
+     * @return 是否都在套装号中
+     */
+    boolean checkAllMaterialInKit(Collection<Long> materials, Long kitId);
 }

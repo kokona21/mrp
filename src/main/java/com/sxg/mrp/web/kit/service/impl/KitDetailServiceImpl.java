@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author: jisai
@@ -86,5 +87,22 @@ public class KitDetailServiceImpl extends ServiceImpl<KitDetailMapper, KitDetail
         if (!deleteList.isEmpty()) {
             this.removeByIds(deleteList);
         }
+    }
+
+    @Override
+    public boolean checkAllMaterialInKit(Collection<Long> materials, Long kitId) {
+        LambdaQueryWrapper<KitDetailEntity> queryWrapper = Wrappers.lambdaQuery(KitDetailEntity.class);
+        queryWrapper.eq(KitDetailEntity::getKitId, kitId);
+        List<KitDetailEntity> currentKitDetails = this.list(queryWrapper);
+        if (!currentKitDetails.isEmpty()) {
+            Set<Long> materialIdSet = currentKitDetails.stream().map(KitDetailEntity::getMaterialId).collect(Collectors.toSet());
+            for (Long material : materials) {
+                if (!materialIdSet.contains(material)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 }

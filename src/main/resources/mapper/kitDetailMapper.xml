@@ -6,7 +6,7 @@
 
     <select id="selectDetailByKitId" resultType="com.sxg.mrp.web.kit.vo.KitDetailVO">
         select b.id as materialId, b.materail_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec, b.unit_name as unitName,
-        c.id as packingVersionId, c.set_number as setNumber, c.main_version as mainVersion, c.sub_version as subVersion
+        c.id as packingVersionId, c.kit_number as kitNumber, c.main_version as mainVersion, c.sub_version as subVersion
         from kit_detail a left join material b on a.material_id = b.id
         left join packing_version c on a.packing_version_id = c.id
         where a.kit_id = #{kitId}

@@ -57,7 +57,7 @@ public class KitDetailVO implements Serializable {
      * 套装号
      */
     @Schema(description = "套装号")
-    private Integer setNumber;
+    private Integer kitNumber;
 
     /**
      * 包材主版本号

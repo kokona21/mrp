@@ -5,7 +5,7 @@
 <mapper namespace="com.sxg.mrp.web.material.mapper.PackingVersionMapper">
 
     <select id="selectPackingVersionByPage" resultType="com.sxg.mrp.web.material.vo.PackingVersionResultVO">
-        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.set_number as setNumber, a.remark, a.change_type as changeType, a.change_reason as changeReason,
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.kit_number as kitNumber, a.remark, a.change_type as changeType, a.change_reason as changeReason,
         b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec
         from packing_version a left join material b on a.material_id = b.id
         left join bom_detail d on a.material_id = d.material_id and a.id = d.version_id

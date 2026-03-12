@@ -1005,4 +1005,25 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     public String getRelatedBusinessName() {
         return "包材版本";
     }
+
+    /**
+     * 根据物料id集合获取所有可用的包材版本
+     * @param materialIds 物料id集合
+     * @return 包材版本列表
+     */
+    @Override
+    public List<PackingVersionEntity> getAllAvailablePackingVersionByMaterialIds(Collection<Long> materialIds) {
+        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
+        queryWrapper.in(PackingVersionEntity::getMaterialId, materialIds);
+        List<PackingVersionEntity> allPackingVersionList = this.list(queryWrapper);
+        List<PackingVersionEntity> allAvailablePackingVersionList = new ArrayList<>(allPackingVersionList.size());
+        for (PackingVersionEntity packingVersionEntity : allPackingVersionList) {
+            EnableStaus enableStaus = EnableStaus.calculateStatus(packingVersionEntity.getEnableDate(), packingVersionEntity.getDisableDate());
+            if (enableStaus == EnableStaus.DISABLE) {
+                continue;
+            }
+            allAvailablePackingVersionList.add(packingVersionEntity);
+        }
+        return allAvailablePackingVersionList;
+    }
 }

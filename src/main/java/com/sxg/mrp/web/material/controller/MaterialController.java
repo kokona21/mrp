@@ -51,13 +51,6 @@ public class MaterialController {
         materialStorageService.syncFromWms();
     }
 
-    //@GetMapping("/checkInvolveBomAndProduct/{packingMaterialId}")
-    //@Operation(summary = "检查包材版本变更所涉及的BOM和产品", description = "检查包材版本变更所涉及的BOM和产品列表")
-    //public List<InvolveBomAndProductVO> checkInvolveBomAndProduct(@PathVariable("packingMaterialId") @Schema(description = "包材版本id") Long packingMaterialId) {
-    //    log.info("checkInvolveBomAndProduct packingMaterialId: {}", packingMaterialId);
-    //    return null;
-    //}
-
     @GetMapping("/getMaterialBasicInfoPage")
     @Operation(summary = "获取物料基础信息分页列表", description = "获取物料基础信息分页列表（物料基础档案页面）")
     public PageResult<MaterialVO> getMaterialBasicInfoPage(@ParameterObject @Valid MaterialPageForm materialPageForm) {
