@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -32,18 +31,6 @@ public class BomAddFirstStepForm implements Serializable {
     @Schema(description = "主版本号")
     @NotNull(message = "主版本号不能为空")
     private Integer mainVersion;
-
-    /**
-     * 启用日期
-     */
-    @Schema(description = "启用日期")
-    private LocalDate enableDate;
-
-    /**
-     * 停用日期
-     */
-    @Schema(description = "停用日期")
-    private LocalDate disableDate;
 
     /**
      * bom 描述

@@ -13,8 +13,8 @@ import java.util.List;
  * @date: 2026/3/12 15:02
  */
 @Data
-@Schema(name = "新增bom第一步结果值对象", description = "新增bom第一步结果值对象")
-public class BomAddFirstStepResultVO implements Serializable {
+@Schema(name = "BOM计算结果值对象", description = "BOM计算结果值对象")
+public class BomCalculateResultVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 7941934211323689184L;

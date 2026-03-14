@@ -21,6 +21,8 @@ import com.sxg.mrp.web.bom.mapper.BomMapper;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.BomDetailPackingVO;
 import com.sxg.mrp.web.bom.vo.BomSimpleVO;
+import com.sxg.mrp.web.kit.entity.KitDetailEntity;
+import com.sxg.mrp.web.kit.mapper.KitDetailMapper;
 import com.sxg.mrp.web.material.entity.PackingVersionChangeReasonEntity;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
@@ -82,6 +84,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Resource
     private SnowflakeService snowflakeService;
+
+    @Resource
+    private KitDetailMapper kitDetailMapper;
 
     /**
      * 包材版本变更预览
@@ -1007,23 +1012,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     }
 
     /**
-     * 根据物料id集合获取所有可用的包材版本
-     * @param materialIds 物料id集合
+     * 根据包材id和物料id集合获取所有可用的包材版本
+     * @param kitId 包材id
+     * @param materialIdSet 物料id集合
      * @return 包材版本列表
      */
     @Override
-    public List<PackingVersionEntity> getAllAvailablePackingVersionByMaterialIds(Collection<Long> materialIds) {
-        LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
-        queryWrapper.in(PackingVersionEntity::getMaterialId, materialIds);
-        List<PackingVersionEntity> allPackingVersionList = this.list(queryWrapper);
-        List<PackingVersionEntity> allAvailablePackingVersionList = new ArrayList<>(allPackingVersionList.size());
-        for (PackingVersionEntity packingVersionEntity : allPackingVersionList) {
-            EnableStaus enableStaus = EnableStaus.calculateStatus(packingVersionEntity.getEnableDate(), packingVersionEntity.getDisableDate());
-            if (enableStaus == EnableStaus.DISABLE) {
-                continue;
-            }
-            allAvailablePackingVersionList.add(packingVersionEntity);
+    public List<PackingVersionEntity> getAllAvailablePackingVersionByKitAndMaterialIds(Long kitId, Set<Long> materialIdSet) {
+        LambdaQueryWrapper<KitDetailEntity> kitDetailQueryWrapper = Wrappers.lambdaQuery(KitDetailEntity.class);
+        kitDetailQueryWrapper.eq(KitDetailEntity::getKitId, kitId);
+        kitDetailQueryWrapper.in(KitDetailEntity::getMaterialId, materialIdSet);
+        List<KitDetailEntity> kitDetailEntityList = kitDetailMapper.selectList(kitDetailQueryWrapper);
+        if (kitDetailEntityList.isEmpty()) {
+            return List.of();
         }
-        return allAvailablePackingVersionList;
+        List<Long> versionIds = new ArrayList<>(kitDetailEntityList.size());
+        kitDetailEntityList.forEach(kitDetailEntity -> versionIds.add(kitDetailEntity.getPackingVersionId()));
+        return this.listByIds(versionIds);
     }
 }

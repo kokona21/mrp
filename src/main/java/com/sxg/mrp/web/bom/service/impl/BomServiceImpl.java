@@ -6,15 +6,21 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.leaf.snowflake.SnowflakeService;
+import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.web.bom.entity.BomDetailEntity;
 import com.sxg.mrp.web.bom.entity.BomEntity;
-import com.sxg.mrp.web.bom.form.BomAddFirstStepForm;
-import com.sxg.mrp.web.bom.form.BomQueryForm;
-import com.sxg.mrp.web.bom.form.BomSubMaterialForm;
+import com.sxg.mrp.web.bom.form.*;
+import com.sxg.mrp.web.bom.mapper.BomDetailMapper;
 import com.sxg.mrp.web.bom.mapper.BomMapper;
+import com.sxg.mrp.web.bom.service.BomDetailService;
+import com.sxg.mrp.web.bom.service.BomFileService;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.*;
+import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitService;
+import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
@@ -22,8 +28,11 @@ import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -50,8 +59,22 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
     @Resource
     private KitDetailService kitDetailService;
 
+    @Lazy
     @Resource
     private PackingVersionService packingVersionService;
+
+    @Resource
+    private SnowflakeService snowflakeService;
+
+    @Resource
+    private BomDetailMapper bomDetailMapper;
+
+    @Resource
+    private BomFileService bomFileService;
+
+    @Lazy
+    @Resource
+    private BomDetailService bomDetailService;
 
     /**
      * 分页查询BOM列表
@@ -118,44 +141,358 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
     }
 
     @Override
-    public List<BomAddFirstStepResultVO> addBomFirstStep(BomAddFirstStepForm stepForm) {
+    public List<BomCalculateResultVO> addBomFirstStep(BomAddFirstStepForm stepForm) {
         Long kitId = stepForm.getKitId();
         Long materialId = stepForm.getMaterialId();
         List<BomSubMaterialForm> subList = stepForm.getSubList();
+        Integer mainVersion = stepForm.getMainVersion();
         if (subList == null || subList.isEmpty()) {
             throw new CommonException("当前子物料列表为空");
         }
         boolean isProduction = materialService.isProduction(materialId);
-        if (isProduction) {
+        if (!isProduction) {
             throw new CommonException("当前物料不是产成品物料，不能添加BOM");
         }
         boolean kitIdExists = kitService.checkKitIdExists(kitId);
         if (!kitIdExists) {
             throw new CommonException("当前套装号不存在");
         }
+        boolean mainVersionExists = this.checkMainVersionExists(materialId, mainVersion);
+        if (mainVersionExists) {
+            throw new CommonException("当前主版本已存在");
+        }
         Map<Long, BomSubMaterialForm> subMaterialMap = subList.stream().collect(Collectors.toMap(BomSubMaterialForm::getMaterialId, Function.identity(), (v1, v2) -> v2));
         if (subMaterialMap.size() != subList.size()) {
             throw new CommonException("当前子物料列表存在重复物料");
         }
-        // 检查当前物料是否全部包含在指定套装号中
         Set<Long> materialIdSet = subMaterialMap.keySet();
+        // 查询物料
+        List<MaterialEntity> materialList = materialService.listByIds(materialIdSet);
+        Map<Long, MaterialEntity> materialIdMap = materialList.stream().collect(Collectors.toMap(MaterialEntity::getId, Function.identity(), (v1, v2) -> v2));
+        // 检查当前物料是否全部包含在指定套装号中
         boolean isAllInKit = kitDetailService.checkAllMaterialInKit(materialIdSet, kitId);
         if (!isAllInKit) {
             throw new CommonException("当前物料不全部包含在指定套装号中");
         }
-        List<PackingVersionEntity> currentMaterialAllAvailablePackingVersions = packingVersionService.getAllAvailablePackingVersionByMaterialIds(materialIdSet);
-        Map<Long, List<PackingVersionEntity>> groupByMaterialIdMap = currentMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(PackingVersionEntity::getMaterialId));
-        Map<String, List<PackingVersionEntity>> groupByMaterialIdAndKitNumberAndMainVersionMap = currentMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(e -> e.getMaterialId() + "" + e.getKitNumber() + e.getMainVersion()));
+        // 获取当前套装号下所有物料的可用包材版本
+        List<PackingVersionEntity> currentKitMaterialAllAvailablePackingVersions = packingVersionService.getAllAvailablePackingVersionByKitAndMaterialIds(kitId, materialIdSet);
+        // 按物料分组
+        Map<Long, List<PackingVersionEntity>> groupByMaterialIdMap = currentKitMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(PackingVersionEntity::getMaterialId));
+        List<List<MaterialPackingOption>> dimensions = new ArrayList<>();
+        for (BomSubMaterialForm subMaterialForm : subList) {
+            Long subMaterialId = subMaterialForm.getMaterialId();
+            List<PackingVersionEntity> vessionList = groupByMaterialIdMap.get(subMaterialId);
+            if (vessionList == null || vessionList.isEmpty()) {
+                throw new CommonException("物料：" + subMaterialId + "不存在可用的包材版本");
+            }
+            List<MaterialPackingOption> options = buildMaterialOptions(vessionList);
+            if (options.isEmpty()) {
+                throw new CommonException("物料：" + subMaterialId + "不存在可用的包材组合");
+            }
+            dimensions.add(options);
+        }
         int size = 1;
-        for (List<PackingVersionEntity> value : groupByMaterialIdAndKitNumberAndMainVersionMap.values()) {
-            size *= value.size();
+        for (List<MaterialPackingOption> options : dimensions) {
+            size *= options.size();
         }
-        List<BomAddFirstStepResultVO> resultVOList = new ArrayList<>(size);
-        for (Map.Entry<Long, List<PackingVersionEntity>> entry : groupByMaterialIdMap.entrySet()) {
-            Long currentMaterial = entry.getKey();
-            // todo 明天继续
-            log.info("currentMaterial: {}", currentMaterial);
+        // 生成所有组合，即笛卡尔积
+        List<List<MaterialPackingOption>> combinations = new ArrayList<>(size);
+        this.backtrack(dimensions, 0, new ArrayList<>(), combinations);
+        // 转换返回结果
+        List<BomCalculateResultVO> result = new ArrayList<>(combinations.size());
+        int subVersion = 1;
+        LocalDate now = LocalDate.now();
+        LocalDate threeYearsLater = now.plusYears(3L);
+        for (List<MaterialPackingOption> combination : combinations) {
+            BomCalculateResultVO resultVO = this.buildBomAddFirstStepResultVO(combination, mainVersion, subVersion, now, threeYearsLater, materialIdMap, subMaterialMap);
+            result.add(resultVO);
+            subVersion++;
         }
-        return resultVOList;
+        return result;
+    }
+
+    /**
+     * 检查主版本是否存在
+     * @param materialId 物料主键id
+     * @param mainVersion 主版本
+     * @return 是否存在
+     */
+    private boolean checkMainVersionExists(Long materialId, Integer mainVersion) {
+        LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
+        queryWrapper.eq(BomEntity::getMaterialId, materialId);
+        queryWrapper.eq(BomEntity::getMainVersion, mainVersion);
+        queryWrapper.last("limit 1");
+        return this.exists(queryWrapper);
+    }
+
+    /**
+     * 构建物料包材选项
+     * @param versionList 包材版本列表
+     * @return 物料包材选项列表
+     */
+    private List<MaterialPackingOption> buildMaterialOptions(List<PackingVersionEntity> versionList) {
+        Map<PackingOptionKey, List<PackingVersionEntity>> optionMap = versionList.stream().collect(Collectors.groupingBy(e -> new PackingOptionKey(e.getMaterialId(), e.getKitNumber(), e.getMainVersion())));
+        List<MaterialPackingOption> options = new ArrayList<>(optionMap.size());
+        for (Map.Entry<PackingOptionKey, List<PackingVersionEntity>> entry : optionMap.entrySet()) {
+            PackingOptionKey key = entry.getKey();
+            MaterialPackingOption option = new MaterialPackingOption();
+            option.setMaterialId(key.getMaterialId());
+            option.setKitNumber(key.getKitNumber());
+            option.setMainVersion(key.getMainVersion());
+            option.setVersionList(entry.getValue());
+            options.add(option);
+        }
+        options.sort(Comparator.comparing(MaterialPackingOption::getKitNumber).thenComparing(MaterialPackingOption::getMainVersion));
+        return options;
+    }
+
+    /**
+     * 回溯法生成所有组合
+     * @param dimensions 维度列表
+     * @param index 当前维度索引
+     * @param currentPath 当前路径
+     * @param result 结果列表
+     */
+    private void backtrack(List<List<MaterialPackingOption>> dimensions, int index, List<MaterialPackingOption> currentPath, List<List<MaterialPackingOption>> result) {
+        if (index == dimensions.size()) {
+            result.add(new ArrayList<>(currentPath));
+            return;
+        }
+        List<MaterialPackingOption> currentOptions = dimensions.get(index);
+        for (MaterialPackingOption currentOption : currentOptions) {
+            currentPath.add(currentOption);
+            backtrack(dimensions, index + 1, currentPath, result);
+            currentPath.removeLast();
+        }
+    }
+
+    /**
+     * 构建BOM添加第一步结果VO
+     * 一条 combination 生成一个 BOM；这个 BOM 用统一的 BOM 主版本和递增的 BOM 子版本标识；其明细由该组合中每个物料选中的包材主版本下的全部包材子版本展开而成。
+     * @param combination 组合
+     * @return BOM添加第一步结果VO
+     */
+    private BomCalculateResultVO buildBomAddFirstStepResultVO(List<MaterialPackingOption> combination, int mainVersion, int subVersion, LocalDate enableDate, LocalDate disableDate, Map<Long, MaterialEntity> materialIdMap, Map<Long, BomSubMaterialForm> subMaterialMap) {
+        BomCalculateResultVO result = new BomCalculateResultVO();
+        result.setMainVersion(mainVersion);
+        result.setSubVersion(subVersion);
+        result.setEnableDate(enableDate);
+        result.setDisableDate(disableDate);
+        List<BomAddFirstStepDetailResultVO> details = new ArrayList<>(combination.size() << 2);
+        for (MaterialPackingOption option : combination) {
+            Long materialId = option.getMaterialId();
+            Integer kitNumber = option.getKitNumber();
+            Integer packingMainVersion = option.getMainVersion();
+            MaterialEntity material = materialIdMap.get(materialId);
+            List<PackingVersionEntity> versionList = option.getVersionList();
+            BomSubMaterialForm bomSubMaterialForm = subMaterialMap.get(materialId);
+            for (PackingVersionEntity packingVersionEntity : versionList) {
+                BomAddFirstStepDetailResultVO detail = new BomAddFirstStepDetailResultVO();
+                detail.setMaterialId(materialId);
+                detail.setVersionId(packingVersionEntity.getId());
+                detail.setMaterialName(material.getMaterialName());
+                detail.setMaterialCode(material.getMaterialCode());
+                detail.setMaterialSpec(material.getMaterialSpec());
+                detail.setUnitName(material.getUnitName());
+                detail.setParentQuantity(bomSubMaterialForm.getParentQuantity());
+                detail.setChildQuantity(bomSubMaterialForm.getChildQuantity());
+                detail.setKitNumber(kitNumber);
+                detail.setMainVersion(packingMainVersion);
+                detail.setSubVersion(packingVersionEntity.getSubVersion());
+                detail.setEnableDate(packingVersionEntity.getEnableDate());
+                detail.setDisableDate(packingVersionEntity.getDisableDate());
+                detail.setEnableStatus(EnableStaus.calculateStatus(packingVersionEntity.getEnableDate(), packingVersionEntity.getDisableDate()).getCode());
+                details.add(detail);
+            }
+        }
+        result.setDetails(details);
+        return result;
+    }
+
+    /**
+     * 添加BOM预检查
+     * @param previewForm 添加BOM预检查表单
+     */
+    @Override
+    public void addBomPreviewCheck(BomAddBomPreviewForm previewForm) {
+        Long materialId = previewForm.getMaterialId();
+        Integer mainVersion = previewForm.getMainVersion();
+        boolean exists = this.checkMainVersionExists(materialId, mainVersion);
+        if (exists) {
+            throw new CommonException("主版本已存在");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = {CommonException.class, Exception.class})
+    public void addBom(BomAddForm addForm) {
+        Long kitId = addForm.getKitId();
+        Long materialId = addForm.getMaterialId();
+        List<BomSubMaterialForm> subList = addForm.getSubList();
+        Integer mainVersion = addForm.getMainVersion();
+        if (subList == null || subList.isEmpty()) {
+            throw new CommonException("当前子物料列表为空");
+        }
+        boolean isProduction = materialService.isProduction(materialId);
+        if (!isProduction) {
+            throw new CommonException("当前物料不是产成品物料，不能添加BOM");
+        }
+        boolean kitIdExists = kitService.checkKitIdExists(kitId);
+        if (!kitIdExists) {
+            throw new CommonException("当前套装号不存在");
+        }
+        boolean mainVersionExists = this.checkMainVersionExists(materialId, mainVersion);
+        if (mainVersionExists) {
+            throw new CommonException("当前主版本已存在");
+        }
+        Map<Long, BomSubMaterialForm> subMaterialMap = subList.stream().collect(Collectors.toMap(BomSubMaterialForm::getMaterialId, Function.identity(), (v1, v2) -> v2));
+        if (subMaterialMap.size() != subList.size()) {
+            throw new CommonException("当前子物料列表存在重复物料");
+        }
+        Set<Long> materialIdSet = subMaterialMap.keySet();
+        // 检查当前物料是否全部包含在指定套装号中
+        boolean isAllInKit = kitDetailService.checkAllMaterialInKit(materialIdSet, kitId);
+        if (!isAllInKit) {
+            throw new CommonException("当前物料不全部包含在指定套装号中");
+        }
+        // 获取当前套装号下所有物料的可用包材版本
+        List<PackingVersionEntity> currentKitMaterialAllAvailablePackingVersions = packingVersionService.getAllAvailablePackingVersionByKitAndMaterialIds(kitId, materialIdSet);
+        // 按物料分组
+        Map<Long, List<PackingVersionEntity>> groupByMaterialIdMap = currentKitMaterialAllAvailablePackingVersions.stream().collect(Collectors.groupingBy(PackingVersionEntity::getMaterialId));
+        List<List<MaterialPackingOption>> dimensions = new ArrayList<>();
+        for (BomSubMaterialForm subMaterialForm : subList) {
+            Long subMaterialId = subMaterialForm.getMaterialId();
+            List<PackingVersionEntity> vessionList = groupByMaterialIdMap.get(subMaterialId);
+            if (vessionList == null || vessionList.isEmpty()) {
+                throw new CommonException("物料：" + subMaterialId + "不存在可用的包材版本");
+            }
+            List<MaterialPackingOption> options = buildMaterialOptions(vessionList);
+            if (options.isEmpty()) {
+                throw new CommonException("物料：" + subMaterialId + "不存在可用的包材组合");
+            }
+            dimensions.add(options);
+        }
+        int size = 1;
+        for (List<MaterialPackingOption> options : dimensions) {
+            size *= options.size();
+        }
+        // 生成所有组合，即笛卡尔积
+        List<List<MaterialPackingOption>> combinations = new ArrayList<>(size);
+        this.backtrack(dimensions, 0, new ArrayList<>(), combinations);
+        List<BomEntity> insertList = new ArrayList<>(size);
+        // 构建BOM详情列表
+        List<BomDetailEntity> bomDetailList = new ArrayList<>(size << 1);
+        List<BomAddRetainForm> retainList = addForm.getRetainList();
+        Map<Integer, BomAddRetainForm> retainMap = retainList.stream().collect(Collectors.toMap(BomAddRetainForm::getSubVersion, Function.identity(), (v1, v2) -> v2));
+        int subVersion = 1;
+        int realSubVersion = 1;
+        List<Long> bomIds = new ArrayList<>(combinations.size());
+        for (List<MaterialPackingOption> combination : combinations) {
+            BomAddRetainForm retainForm = retainMap.get(subVersion);
+            Boolean retain = retainForm.getRetain();
+            subVersion++;
+            if (!retain) {
+                continue;
+            }
+            LocalDate enableDate = retainForm.getEnableDate();
+            LocalDate disableDate = retainForm.getDisableDate();
+            long id = snowflakeService.getId();
+            bomIds.add(id);
+            BomEntity bom = new BomEntity();
+            bom.setId(id);
+            bom.setMaterialId(materialId);
+            bom.setMainVersion(mainVersion);
+            bom.setSubVersion(realSubVersion++);
+            bom.setKitId(kitId);
+            bom.setEnableDate(enableDate);
+            bom.setDisableDate(disableDate);
+            bom.setEnableStatus(EnableStaus.calculateStatus(enableDate, disableDate).getCode());
+            bom.setDescription(addForm.getDescription());
+            insertList.add(bom);
+            combination.stream().map(MaterialPackingOption::getVersionList).flatMap(List::stream).forEach(version -> {
+                BomSubMaterialForm subMaterialForm = subMaterialMap.get(version.getMaterialId());
+                BomDetailEntity bomDetail = new BomDetailEntity();
+                bomDetail.setBomId(id);
+                bomDetail.setMaterialId(version.getMaterialId());
+                bomDetail.setVersionId(version.getId());
+                bomDetail.setParentQuantity(subMaterialForm.getParentQuantity());
+                bomDetail.setChildQuantity(subMaterialForm.getChildQuantity());
+                bomDetailList.add(bomDetail);
+            });
+        }
+        // todo 审批
+        this.saveBatch(insertList);
+        bomDetailMapper.insert(bomDetailList);
+        Long fileSessionId = addForm.getFileSessionId();
+        if (fileSessionId != null) {
+            bomFileService.saveBomFile(bomIds, fileSessionId);
+        }
+    }
+
+    /**
+     * 检查BOM升级
+     * @param upgradeForm 升级表单
+     * @return 升级结果
+     */
+    @Override
+    public BomForUpgradeVO checkBomUpgrade(BomUpgradeForm upgradeForm) {
+        Long bomId = upgradeForm.getBomId();
+        BomEntity bomEntity = this.getById(bomId);
+        if (bomEntity == null) {
+            throw new CommonException("当前BOM不存在");
+        }
+        Long materialId = bomEntity.getMaterialId();
+        Long kitId = bomEntity.getKitId();
+        MaterialEntity materialEntity = materialService.getById(materialId);
+        KitEntity kitEntity = kitService.getById(kitId);
+        BomForUpgradeVO upgradeVO = new BomForUpgradeVO();
+        upgradeVO.setMaterialName(materialEntity.getMaterialName());
+        upgradeVO.setMaterialCode(materialEntity.getMaterialCode());
+        upgradeVO.setMaterialSpec(materialEntity.getMaterialSpec());
+        upgradeVO.setMainVersion(bomEntity.getMainVersion());
+        upgradeVO.setSubVersion(bomEntity.getSubVersion());
+        upgradeVO.setKitId(kitEntity.getId());
+        upgradeVO.setKitNumber(kitEntity.getKitNumber());
+        return upgradeVO;
+    }
+
+    /**
+     * 计算BOM升级
+     * @param calculateForm 计算表单
+     * @return 计算结果
+     */
+    @Override
+    public List<BomCalculateResultVO> calculateBomForUpgrade(BomUpgradeCalculateForm calculateForm) {
+        Long bomId = calculateForm.getBomId();
+        Boolean majorChange = calculateForm.getMajorChange();
+        BomEntity bomEntity = this.getById(bomId);
+        if (bomEntity == null) {
+            throw new CommonException("当前BOM不存在");
+        }
+        Long kitId = bomEntity.getKitId();
+        if (!majorChange) {
+            LambdaQueryWrapper<BomDetailEntity> queryWrapper = Wrappers.lambdaQuery(BomDetailEntity.class);
+            queryWrapper.eq(BomDetailEntity::getBomId, bomId);
+            List<BomDetailEntity> bomDetailEntities = bomDetailMapper.selectList(queryWrapper);
+            if (bomDetailEntities.isEmpty()) {
+                throw new CommonException("当前BOM不存在BOM明细");
+            }
+            Set<Long> materialIdSet = new HashSet<>(bomDetailEntities.size());
+            for (BomDetailEntity bomDetailEntity : bomDetailEntities) {
+                materialIdSet.add(bomDetailEntity.getMaterialId());
+            }
+            //根据套装id和物料查询所有可用的包材版本
+            List<PackingVersionEntity> allAvailablePackingVersions = packingVersionService.getAllAvailablePackingVersionByKitAndMaterialIds(kitId, materialIdSet);
+            List<PackingVersionEntity> unRelatedPackingVersionList = bomDetailService.checkAllUnRelatedPackingVersion(allAvailablePackingVersions);
+            Map<Long, List<PackingVersionEntity>> unRealtedPackingGroupByMaterialIdMap = unRelatedPackingVersionList.stream().collect(Collectors.groupingBy(PackingVersionEntity::getMaterialId));
+            // 构建包材组合
+            List<List<MaterialPackingOption>> dimensions = new ArrayList<>();
+            for (Long materialId : materialIdSet) {
+                // 当前物料未关联的包材版本，只有有未关联的包材版本才参与排列组合，其他的就只有一个（暨当前的bom关联的包材版本）
+                List<PackingVersionEntity> currentMaterialUnRelatedVersionList = unRealtedPackingGroupByMaterialIdMap.get(materialId);
+                //todo 参考新增bom的逻辑，周一继续 kit id在新增的时候似乎没有做限制，kit关联产成品，bom也关联产成品，这俩应该是一个，周一检查一下
+            }
+        }
+        return List.of();
     }
 }

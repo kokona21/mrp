@@ -18,7 +18,17 @@ public enum OperateLockType {
     /**
      * 套装号操作锁
      */
-    KIT_OPERATE("kitUpgrade", "套装号升级", null)
+    KIT_OPERATE("kitUpgrade", "套装号升级", null),
+
+    /**
+     * bom新增
+     */
+    BOM_ADD("bomAdd", "bom新增", null),
+
+    /**
+     * bom升级
+     */
+    BOM_UPGRADE("bomUpgrade", "bom升级", null),
 
     ;
     private final String businessKey;

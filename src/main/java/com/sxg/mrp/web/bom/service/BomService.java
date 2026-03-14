@@ -3,9 +3,9 @@ package com.sxg.mrp.web.bom.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.bom.entity.BomEntity;
-import com.sxg.mrp.web.bom.form.BomAddFirstStepForm;
-import com.sxg.mrp.web.bom.form.BomQueryForm;
-import com.sxg.mrp.web.bom.vo.BomAddFirstStepResultVO;
+import com.sxg.mrp.web.bom.form.*;
+import com.sxg.mrp.web.bom.vo.BomCalculateResultVO;
+import com.sxg.mrp.web.bom.vo.BomForUpgradeVO;
 import com.sxg.mrp.web.bom.vo.BomVO;
 import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import jakarta.validation.Valid;
@@ -45,5 +45,31 @@ public interface BomService extends IService<BomEntity> {
      * @param stepForm 添加BOM表单
      * @return 添加BOM结果
      */
-    List<BomAddFirstStepResultVO> addBomFirstStep(BomAddFirstStepForm stepForm);
+    List<BomCalculateResultVO> addBomFirstStep(BomAddFirstStepForm stepForm);
+
+    /**
+     * 添加BOM预检查
+     * @param previewForm 添加BOM预检查表单
+     */
+    void addBomPreviewCheck(@Valid BomAddBomPreviewForm previewForm);
+
+    /**
+     * 添加BOM
+     * @param addForm 添加BOM表单
+     */
+    void addBom(@Valid BomAddForm addForm);
+
+    /**
+     * 检查BOM升级
+     * @param upgradeForm 检查BOM升级表单
+     * @return 检查BOM升级结果
+     */
+    BomForUpgradeVO checkBomUpgrade(@Valid BomUpgradeForm upgradeForm);
+
+    /**
+     * 计算BOM升级
+     * @param calculateForm 计算BOM升级表单
+     * @return 计算BOM升级结果
+     */
+    List<BomCalculateResultVO> calculateBomForUpgrade(@Valid BomUpgradeCalculateForm calculateForm);
 }
