@@ -1,10 +1,12 @@
 package com.sxg.mrp.web.bom.vo;
 
+import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * bom升级值对象
@@ -43,20 +45,8 @@ public class BomForUpgradeVO implements Serializable {
     private Integer mainVersion;
 
     /**
-     * 子版本号
+     * 套装号列表
      */
-    @Schema(description = "子版本号")
-    private Integer subVersion;
-
-    /**
-     * 套装id
-     */
-    @Schema(description = "套装id")
-    private Long kitId;
-
-    /**
-     * 套装号
-     */
-    @Schema(description = "套装号")
-    private Integer kitNumber;
+    @Schema(description = "套装号列表，一个直接展示，多个允许选择")
+    private List<KitSimpleVO> kits;
 }

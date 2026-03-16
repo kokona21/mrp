@@ -24,4 +24,11 @@
             </if>
         </where>
     </select>
+
+<!--    查询未应用的套装号-->
+    <select id="selectUnApplyKitIdAndNumber" resultType="com.sxg.mrp.web.kit.vo.KitSimpleVO">
+        select distinct a.id, a.kit_number as kitNumber
+        from kit a left join bom b on a.id = b.kit_id
+        where a.deleted = 0 for update
+    </select>
 </mapper>

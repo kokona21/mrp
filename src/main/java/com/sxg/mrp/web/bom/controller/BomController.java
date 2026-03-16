@@ -91,4 +91,11 @@ public class BomController {
     public List<BomCalculateResultVO> calculateBomForUpgrade(@Valid @RequestBody BomUpgradeCalculateForm calculateForm) {
         return bomService.calculateBomForUpgrade(calculateForm);
     }
+
+    @PostMapping("/saveBomUpgrade")
+    @Operation(summary = "保存BOM升级", description = "保存BOM升级")
+    @OperateLock(dataId = "#saveForm.bomId", type = OperateLockType.BOM_UPGRADE, stepName = "保存BOM升级", finalStep = true)
+    public void saveBomUpgrade(@Valid @RequestBody BomSaveForm saveForm) {
+        bomService.saveBomUpgrade(saveForm);
+    }
 }

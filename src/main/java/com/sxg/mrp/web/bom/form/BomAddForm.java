@@ -1,6 +1,7 @@
 package com.sxg.mrp.web.bom.form;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -20,6 +21,7 @@ public class BomAddForm extends BomAddFirstStepForm {
     private static final long serialVersionUID = -4142073607887827743L;
 
     @Schema(description = "保留情况列表")
+    @NotNull(message = "保留情况列表不能为空")
     private List<BomAddRetainForm> retainList;
 
     @Schema(description = "文件会话id")

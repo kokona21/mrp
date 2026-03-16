@@ -26,7 +26,7 @@ public enum OperateLockType {
     BOM_ADD("bomAdd", "bom新增", null),
 
     /**
-     * bom升级
+     * bom升级 锁bom对应的产成品，关联 bom,套装号
      */
     BOM_UPGRADE("bomUpgrade", "bom升级", null),
 

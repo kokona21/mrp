@@ -252,6 +252,16 @@ public class OperateLockHelper {
         return result > 0;
     }
 
+    /**
+     * 尝试获取操作锁 考虑到第一步可能存在很多切换选项，不能把新加锁和重入分开
+     * @param lockType 锁类型
+     * @param dataId 业务数据id
+     * @param userId 用户id
+     * @param stepName 步骤名称
+     * @param ownerName 用户名称
+     * @param relatedIds 关联数据id
+     * @return 是否获取成功
+     */
     public boolean acquireLock(OperateLockType lockType, Long dataId, Long userId, String stepName, String ownerName, List<Long> relatedIds) {
         //会话详情
         String sessionKey = "operate:lock:" + lockType.getBusinessKey() + ":" + dataId;

@@ -4,10 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.*;
-import com.sxg.mrp.web.bom.vo.BomCalculateResultVO;
-import com.sxg.mrp.web.bom.vo.BomForUpgradeVO;
-import com.sxg.mrp.web.bom.vo.BomVO;
-import com.sxg.mrp.web.bom.vo.HistoryBomVO;
+import com.sxg.mrp.web.bom.vo.*;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
@@ -72,4 +69,10 @@ public interface BomService extends IService<BomEntity> {
      * @return 计算BOM升级结果
      */
     List<BomCalculateResultVO> calculateBomForUpgrade(@Valid BomUpgradeCalculateForm calculateForm);
+
+    /**
+     * 保存BOM升级
+     * @param saveForm 保存BOM升级表单
+     */
+    void saveBomUpgrade(@Valid BomSaveForm saveForm);
 }

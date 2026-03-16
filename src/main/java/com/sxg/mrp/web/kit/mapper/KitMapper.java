@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
+import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -22,4 +23,10 @@ public interface KitMapper extends BaseMapper<KitEntity> {
      * @return 套装号列表
      */
     List<KitResultVO> selectKitByPage(Page<?> page, @Param("queryForm") KitQueryForm queryForm);
+
+    /**
+     * 查询未应用的套装号
+     * @return 未应用的套装号列表
+     */
+    List<KitSimpleVO> selectUnApplyKitIdAndNumber();
 }
