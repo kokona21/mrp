@@ -1,6 +1,7 @@
 package com.sxg.mrp.aop;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.aop.annotation.OperateLock;
 import com.sxg.mrp.enums.OperateLockType;
 import com.sxg.mrp.exception.OperateLockException;
@@ -8,7 +9,7 @@ import com.sxg.mrp.helper.OperateLockHelper;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.utils.SpringElUtils;
 import com.sxg.mrp.vo.OperateLockVO;
-import com.sxg.mrp.web.user.UserInfoVO;
+import com.sxg.mrp.web.user.vo.UserInfoVO;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,21 +71,23 @@ public class OperateLockAspect {
             username = ((UserInfoVO) StpUtil.getSession().get("userInfo")).getUsername();
         }
         OperateLockType operateLockType = lock.type();
-        String prefix = "operate:lock:" + operateLockType.getBusinessKey();
-        Long dateId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId(), Long.class);
+        Long dataId = SpringElUtils.parseSpringEL(method, joinPoint.getArgs(), lock.dataId(), Long.class);
         OperateLockStrategy bizService = operateLockStrategyMap.get(operateLockType);
-        Long mainLockId = bizService.getMainLockId(dateId);
-        List<Long> relatedIdList = bizService.getRelatedLockIdList(mainLockId);
-        String lockKey = prefix + ":" + mainLockId;
-        boolean startStep = lock.startStep();
-        boolean locked;
-        if (startStep) {
-            locked = operateLockHelper.acquireLock(lockKey, loginId, String.valueOf(dateId), lock.stepName(), username);
-        } else {
-            locked = operateLockHelper.stepLock(lockKey, loginId, String.valueOf(dateId), username);
+        if (bizService == null) {
+            throw new CommonException("暂不支持该业务类型！");
         }
+        Long mainLockId = bizService.getMainLockId(dataId);
+        List<Long> relatedIdList = bizService.getRelatedLockIdList(mainLockId);
+        boolean startStep = lock.startStep();
+        if (!startStep) {
+            boolean hasLock = operateLockHelper.hasLock(operateLockType, mainLockId, loginId);
+            if (!hasLock) {
+                throw new CommonException("当前操作已超时，请重新开始！");
+            }
+        }
+        boolean locked = operateLockHelper.acquireLock(operateLockType, mainLockId, loginId, lock.stepName(), username, relatedIdList);
         if (!locked) {
-            OperateLockVO operateLockVO = operateLockHelper.getLockDetail(lockKey);
+            OperateLockVO operateLockVO = operateLockHelper.getLockDetail(mainLockId, operateLockType);
             if (operateLockVO != null) {
                 throw new OperateLockException("当前数据已被" + operateLockVO.getOwner() + "在" + DATE_TIME_FORMATTER.format(operateLockVO.getStartTime()) + "操作锁定!", operateLockVO);
             }
@@ -95,13 +98,13 @@ public class OperateLockAspect {
         } catch (Throwable e) {
             if (startStep) {
                 //只有第一步出现异常才释放锁，其他步骤可能会存在重试的情况，考虑到存在调整后重新操作的情况，故此不释放锁
-                operateLockHelper.forceReleaseLock(lockKey);
+                operateLockHelper.releaseLock(mainLockId, operateLockType, loginId);
             }
             throw e;
         } finally {
             if (lock.finalStep()) {
-                boolean releaseLock = operateLockHelper.releaseLock(lockKey, loginId);
-                log.info("执行操作锁释放，lockKey: {}, loginId: {}, releaseLock: {}", lockKey, loginId, releaseLock);
+                boolean releaseLock = operateLockHelper.releaseLock(mainLockId, operateLockType, loginId);
+                log.info("执行操作锁释放，业务数据：{}, 业务类型：{}， loginId: {}, releaseLock: {}", mainLockId, operateLockType.getBusinessName(), loginId, releaseLock);
             }
         }
     }

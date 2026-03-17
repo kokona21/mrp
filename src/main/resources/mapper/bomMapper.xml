@@ -127,4 +127,21 @@
             and a.deleted = 0 and b.deleted = 0
         </where>
     </select>
+
+<!--    查询BOM产成品物料 06 产成品-->
+    <select id="selectMaterialForBom" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec, a.unit_name as unitName
+        from material a join material_type b on a.material_type = b.id
+        left join bom c on c.material_id = a.id
+        <where>
+            and b.`code` like '06%'
+            and c.id is not null
+            and a.deleted = 0 and b.deleted = 0 and c.id is null
+            <if test="keyword != null and keyword != ''">
+                and (a.material_name like concat('%', #{keyword}, '%')
+                or a.material_code like concat('%', #{keyword}, '%')
+                or a.material_spec like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
 </mapper>

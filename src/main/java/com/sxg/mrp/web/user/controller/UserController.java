@@ -1,7 +1,7 @@
 package com.sxg.mrp.web.user.controller;
 
 import com.sxg.common.exception.CommonException;
-import com.sxg.mrp.web.user.UserInfoVO;
+import com.sxg.mrp.web.user.vo.UserInfoVO;
 import com.sxg.mrp.web.user.form.LoginForm;
 import com.sxg.mrp.web.user.form.UserAddForm;
 import com.sxg.mrp.web.user.service.UserService;

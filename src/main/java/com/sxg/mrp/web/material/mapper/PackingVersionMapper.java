@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.vo.IdCountVO;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
 import org.apache.ibatis.annotations.Param;
 
@@ -31,4 +32,12 @@ public interface PackingVersionMapper extends BaseMapper<PackingVersionEntity> {
      * @return 包材版本id与引用次数列表
      */
     List<IdCountVO> countProductReferenceTimes(@Param("packingVersionIds") List<Long> packingVersionIds);
+
+    /**
+     * 根据关键字分页查询包材列表
+     * @param page 分页参数
+     * @param keyword 关键字
+     * @return 包材列表
+     */
+    List<MaterialSimpleVO> selectMaterialForPackingByKeyword(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
 }

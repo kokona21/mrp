@@ -4,6 +4,7 @@ import com.sxg.mrp.enums.OperateLockType;
 import com.sxg.mrp.vo.OperateLockVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
@@ -13,7 +14,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,118 +31,12 @@ public class OperateLockHelper {
 
     private static final Long LOCK_TTL_SECONDS = Duration.ofMinutes(20).getSeconds();
 
-    /**
-     * -- KEYS[1]: 锁key
-     * -- ARGV[1]: 当前用户ID
-     * -- ARGV[2]: 业务数据ID
-     * -- ARGV[3]: TTL，秒
-     * -- ARGV[4]: step 步骤名称
-     * -- ARGV[5]: ownerName
-     * 大致逻辑：根据锁key获取锁信息，如果不存在则创建锁；如果存在且owner是当前用户，则重入+1；否则获取锁失败
-     */
-    private static final String LOCK_START_LUA = """
-            local ttl = tonumber(ARGV[3])
-            local nowData = redis.call('TIME')
-            local nowSec = tonumber(nowData[1])
-            local expireAt = nowSec + ttl
-            local owner = redis.call('HGET', KEYS[1], 'owner')
-            if not owner then
-                redis.call('HSET', KEYS[1],
-                    'owner', ARGV[1],
-                    'ownerName', ARGV[5],
-                    'bizId', ARGV[2],
-                    'startAt', nowSec,
-                    'lastTouchAt', nowSec,
-                    'expireAt', expireAt,
-                    'reentry', 1,
-                    'step', ARGV[4]
-                )
-                redis.call('EXPIRE', KEYS[1], ttl)
-                return 1
-            elseif owner == ARGV[1] then
-                local reentry = redis.call('HGET', KEYS[1], 'reentry')
-                if not reentry then
-                    reentry = 0
-                else
-                    reentry = tonumber(reentry)
-                end
-                reentry = reentry + 1
-                redis.call('HSET', KEYS[1],
-                    'lastTouchAt', nowSec,
-                    'expireAt', expireAt,
-                    'reentry', reentry,
-                    'step', ARGV[4],
-                    'ownerName', ARGV[5]
-                )
-                redis.call('EXPIRE', KEYS[1], ttl)
-                return reentry
-            else
-                return 0
-            end
-            """;
-    /**
-     * -- KEYS[1]: 锁key
-     * -- ARGV[1]: 当前用户ID
-     * 大致逻辑：根据锁key获取锁信息，如果owner是当前用户，则删除锁；否则释放锁失败
-     */
-    private static final String UNLOCK_LUA = """
-            local owner = redis.call('HGET', KEYS[1], 'owner')
-            if owner == ARGV[1] then
-                return redis.call('DEL', KEYS[1])
-            else
-                return 0
-            end
-            """;
-
-    /**
-     * -- KEYS[1]: 锁key
-     * -- ARGV[1]: 当前用户ID
-     * -- ARGV[2]: 业务数据ID
-     * -- ARGV[3]: TTL，秒
-     * -- ARGV[4]: step
-     * -- ARGV[5]: ownerName
-     * 锁步骤续租脚本，用于在持有锁的情况下续租锁的有效期
-     * 主要逻辑：只有当前用户持有锁时，才允许续租并更新锁的相关信息
-     */
-    private static final String LOCK_STEP_LUA = """
-            local ttl = tonumber(ARGV[3])
-            local nowData = redis.call('TIME')
-            local nowSec = tonumber(nowData[1])
-            local expireAt = nowSec + ttl
-            
-            local owner = redis.call('HGET', KEYS[1], 'owner')
-            if not owner then
-                return -1
-            elseif owner == ARGV[1] then
-                local reentry = redis.call('HGET', KEYS[1], 'reentry')
-                if not reentry then
-                    reentry = 0
-                else
-                    reentry = tonumber(reentry)
-                end
-                reentry = reentry + 1
-                redis.call('HSET', KEYS[1],
-                    'lastTouchAt', nowSec,
-                    'expireAt', expireAt,
-                    'reentry', reentry,
-                    'step', ARGV[4],
-                    'ownerName', ARGV[5]
-                )
-                redis.call('EXPIRE', KEYS[1], ttl)
-                return reentry
-            else
-                -- 有锁但不是当前用户
-                return 0
-            end
-            """;
-
     private static final String LUA_SCRIPT = """
             -- =========================
             -- 复合资源加锁脚本
             -- =========================
             -- KEYS[1]: 会话详情key
             -- KEYS[2]: 会话资源集合key
-            --
             -- ARGV[1]: sessionId：会话详情key
             -- ARGV[2]: owner：用户id
             -- ARGV[3]: ownerName：用户名
@@ -151,14 +45,11 @@ public class OperateLockHelper {
             -- ARGV[6]: ttlSeconds：锁有效期，秒
             -- ARGV[7]: step：步骤名称
             -- ARGV[8...n]: resource keys：资源key集合
-            --
             -- return:
             --   0  -> failed
             --  >0  -> success
-            
             local sessionKey = KEYS[1]
             local sessionResourcesKey = KEYS[2]
-            
             -- 当前会话的key与sessionKey一致
             local sessionId = ARGV[1]
             local owner = ARGV[2]
@@ -167,18 +58,15 @@ public class OperateLockHelper {
             local relatedIdsCsv = ARGV[5]
             local ttl = tonumber(ARGV[6])
             local step = ARGV[7]
-            
             local nowData = redis.call('TIME')
             local nowSec = tonumber(nowData[1])
             local expireAt = nowSec + ttl
-            
             -- 1. 先检查业务数据资源是否被占用
             local holderOwner = redis.call('HGET', sessionKey, 'owner')
             if holderOwner and holderOwner ~= owner then
                 -- 业务数据资源被其他 session 占用 直接失败
                 return 0
             end
-            
             -- 2. 再检查所有关联资源是否被其他 session 占用
             for i = 8, #ARGV do
                 local resourceKey = ARGV[i]
@@ -191,23 +79,20 @@ public class OperateLockHelper {
             -- 3. 所有资源检查通过后，统一写入/续期资源占用
             for i = 8, #ARGV do
                 local resourceKey = ARGV[i]
-            
                 -- 资源占用：resource -> sessionId
                 redis.call('SET', resourceKey, sessionId, 'EX', ttl)
-            
                 -- 记录该 session 占用了哪些资源
                 redis.call('SADD', sessionResourcesKey, resourceKey)
             end
-            
             -- sessionResourcesKey 也设置过期时间
             redis.call('EXPIRE', sessionResourcesKey, ttl)
-            
             -- 4. 更新会话详情
             local reentry = redis.call('HGET', sessionKey, 'reentry')
             if not reentry then
                 -- 第一次创建
                 reentry = 1
                 redis.call('HSET', sessionKey,
+                    'sessionId', sessionId,
                     'owner', owner,
                     'ownerName', ownerName,
                     'bizId', bizId,
@@ -222,6 +107,7 @@ public class OperateLockHelper {
                 -- 当前 session 重入/续租
                 reentry = tonumber(reentry) + 1
                 redis.call('HSET', sessionKey,
+                    'sessionId', sessionId,
                     'owner', owner,
                     'ownerName', ownerName,
                     'bizId', bizId,
@@ -232,25 +118,101 @@ public class OperateLockHelper {
                     'reentry', reentry
                 )
             end
-            
             redis.call('EXPIRE', sessionKey, ttl)
-            
             return reentry
             """;
 
-    /**
-     * 尝试获取操作锁 用于开始步骤
-     * @param lockKey key
-     * @param userId 用户id
-     * @param dataId 业务数据id
-     * @param stepName 步骤名称
-     * @param ownerName 用户名称
-     * @return 是否获取成功
-     */
-    public boolean acquireLock(String lockKey, Long userId, String dataId, String stepName, String ownerName) {
-        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(LOCK_START_LUA, Long.class), Collections.singletonList(lockKey), String.valueOf(userId), dataId, String.valueOf(LOCK_TTL_SECONDS), stepName, ownerName);
-        return result > 0;
-    }
+    private static final String RELEASE_SCRIPT = """
+            -- =========================
+            -- 正常释放脚本（仅 owner 可释放）
+            -- =========================
+            -- KEYS[1]: session key, e.g. lock:session:biz:1001
+            -- KEYS[2]: session resources set key, e.g. lock:session:resources:biz:1001
+            -- ARGV[1]: currentUserId
+            -- return:
+            --   1      -> 释放成功
+            --   0      -> session 不存在
+            --  -1      -> 非 owner，不允许释放
+            local sessionKey = KEYS[1]
+            local sessionResourcesKey = KEYS[2]
+            local currentUserId = ARGV[1]
+            -- 1. 检查 session 是否存在
+            if redis.call('EXISTS', sessionKey) == 0 then
+                return 0
+            end
+            -- 2. 校验 owner
+            local owner = redis.call('HGET', sessionKey, 'owner')
+            if not owner then
+                return 0
+            end
+            if owner ~= currentUserId then
+                return -1
+            end
+            -- 3. 取当前 sessionId
+            local sessionId = redis.call('HGET', sessionKey, 'sessionId')
+            if not sessionId then
+                -- session 数据异常，也按不存在处理
+                return 0
+            end
+            -- 4. 读取所有关联资源 key
+            local resourceKeys = redis.call('SMEMBERS', sessionResourcesKey)
+            -- 5. 删除属于当前 sessionId 的资源索引
+            for i = 1, #resourceKeys do
+                local resourceKey = resourceKeys[i]
+                local holderSessionId = redis.call('GET', resourceKey)
+                -- 只删除当前 session 仍持有的资源，避免误删
+                if holderSessionId == sessionId then
+                    redis.call('DEL', resourceKey)
+                end
+            end
+            -- 6. 删除资源集合 key
+            redis.call('DEL', sessionResourcesKey)
+            -- 7. 删除 session 详情 key
+            redis.call('DEL', sessionKey)
+            return 1
+            """;
+
+    private static final String FORCE_RELEASE_SCRIPT = """
+            -- =========================
+            -- 管理员强制释放脚本
+            -- =========================
+            -- KEYS[1]: session key, e.g. lock:session:biz:1001
+            -- KEYS[2]: session resources set key, e.g. lock:session:resources:biz:1001
+            -- return:
+            --   1              -> 强制释放成功
+            --   0              -> session 不存在
+            local sessionKey = KEYS[1]
+            local sessionResourcesKey = KEYS[2]
+            -- 1. 检查 session 是否存在
+            if redis.call('EXISTS', sessionKey) == 0 then
+                return 0
+            end
+            -- 2. 读取 sessionId 和 owner，便于返回给调用方做日志
+            local sessionId = redis.call('HGET', sessionKey, 'sessionId')
+            local owner = redis.call('HGET', sessionKey, 'owner')
+            if not sessionId then
+                return 0
+            end
+            if not owner then
+                owner = ""
+            end
+            -- 3. 读取所有关联资源 key
+            local resourceKeys = redis.call('SMEMBERS', sessionResourcesKey)
+            -- 4. 删除属于当前 sessionId 的资源索引
+            for i = 1, #resourceKeys do
+                local resourceKey = resourceKeys[i]
+                local holderSessionId = redis.call('GET', resourceKey)
+            
+                if holderSessionId == sessionId then
+                    redis.call('DEL', resourceKey)
+                end
+            end
+            -- 5. 删除资源集合 key
+            redis.call('DEL', sessionResourcesKey)
+            -- 6. 删除 session 详情 key
+            redis.call('DEL', sessionKey)
+            return 1
+            """;
 
     /**
      * 尝试获取操作锁 考虑到第一步可能存在很多切换选项，不能把新加锁和重入分开
@@ -264,51 +226,60 @@ public class OperateLockHelper {
      */
     public boolean acquireLock(OperateLockType lockType, Long dataId, Long userId, String stepName, String ownerName, List<Long> relatedIds) {
         //会话详情
-        String sessionKey = "operate:lock:" + lockType.getBusinessKey() + ":" + dataId;
+        String sessionKey = this.getSessionKey(lockType, dataId);
         //资源占用
         String relatedKeyPrefix = "operate:lock:" + lockType.getBusinessKey() + ":related:";
         //会话占用了哪些资源
-        String resourceKey = "operate:lock:" + lockType.getBusinessKey() + ":resource:" + dataId;
+        String sessionResourcesKey = this.getSessionResourceKey(lockType, dataId);
         // 构建资源key集合
+        if (relatedIds == null || relatedIds.isEmpty()) {
+            relatedIds = new ArrayList<>();
+        }
+        relatedIds = relatedIds.stream().distinct().toList();
         List<String> relatedKeys = new ArrayList<>(relatedIds.size());
         for (Long relatedId : relatedIds) {
             relatedKeys.add(relatedKeyPrefix + relatedId);
         }
         String relatedIdsCsv = relatedIds.stream().map(String::valueOf).collect(Collectors.joining(","));
-        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(LUA_SCRIPT, Long.class), List.of(sessionKey, resourceKey), sessionKey, String.valueOf(userId), ownerName, dataId, relatedIdsCsv, String.valueOf(LOCK_TTL_SECONDS), stepName, relatedKeys);
-        return result > 0;
-    }
-
-    /**
-     * 步骤锁续租 用于中间步骤
-     * @param lockKey 锁key
-     * @param userId 用户id
-     * @param stepName 步骤名称
-     * @param username 用户名称
-     * @return 是否续租成功
-     */
-    public boolean stepLock(String lockKey, Long userId, String stepName, String username) {
-        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(LOCK_STEP_LUA, Long.class), Collections.singletonList(lockKey), String.valueOf(userId), String.valueOf(LOCK_TTL_SECONDS), stepName, username);
+        List<String> args = new ArrayList<>(relatedKeys.size() + 7);
+        args.add(sessionKey);
+        args.add(String.valueOf(userId));
+        args.add(ownerName);
+        args.add(String.valueOf(dataId));
+        args.add(relatedIdsCsv);
+        args.add(String.valueOf(LOCK_TTL_SECONDS));
+        args.add(stepName);
+        args.addAll(relatedKeys);
+        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(LUA_SCRIPT, Long.class), List.of(sessionKey, sessionResourcesKey), args.toArray());
         return result > 0;
     }
 
     /**
      * 获取锁详情
-     * @param key 锁key
+     * @param dataId 业务数据id
+      * @param lockType 锁类型
      * @return 锁详情
      */
-    public OperateLockVO getLockDetail(String key) {
-        Map<Object, Object> lockDetail = stringRedisTemplate.opsForHash().entries(key);
+    public OperateLockVO getLockDetail(Long dataId, OperateLockType lockType) {
+        Map<Object, Object> lockDetail = stringRedisTemplate.opsForHash().entries(this.getSessionKey(lockType, dataId));
         if (lockDetail.isEmpty()) {
             return null;
         }
-        String ownerName = lockDetail.get("ownerName").toString();
+        Object ownerNameObj = lockDetail.get("ownerName");
+        Object stepObj = lockDetail.get("step");
+        Object startAtObj = lockDetail.get("startAt");
+        Object lastTouchAtObj = lockDetail.get("lastTouchAt");
+        Object expireAtObj = lockDetail.get("expireAt");
+        if (ownerNameObj == null || stepObj == null || startAtObj == null || lastTouchAtObj == null || expireAtObj == null) {
+            return null;
+        }
+        String ownerName = ownerNameObj.toString();
         OperateLockVO operateLockVO = new OperateLockVO();
         operateLockVO.setOwner(ownerName);
-        operateLockVO.setStep(lockDetail.get("step").toString());
-        long startTimestamp = Long.parseLong(lockDetail.get("startAt").toString());
-        long lastOperateTimestamp = Long.parseLong(lockDetail.get("lastTouchAt").toString());
-        long expireTimestamp = Long.parseLong(lockDetail.get("expireAt").toString());
+        operateLockVO.setStep(stepObj.toString());
+        long startTimestamp = Long.parseLong(startAtObj.toString());
+        long lastOperateTimestamp = Long.parseLong(lastTouchAtObj.toString());
+        long expireTimestamp = Long.parseLong(expireAtObj.toString());
         LocalDateTime startOperateTime = LocalDateTime.ofInstant(Instant.ofEpochSecond(startTimestamp), ZoneId.systemDefault());
         operateLockVO.setStartTime(startOperateTime);
         operateLockVO.setLastOperateTime(LocalDateTime.ofInstant(Instant.ofEpochSecond(lastOperateTimestamp), ZoneId.systemDefault()));
@@ -318,22 +289,50 @@ public class OperateLockHelper {
 
     /**
      * 释放操作锁
-     * @param lockKey 锁key
+      * @param dataId 业务数据id
      * @param userId 用户id
      * @return 是否释放成功
      */
-    public boolean releaseLock(String lockKey, Long userId) {
-        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(UNLOCK_LUA, Long.class), Collections.singletonList(lockKey), userId);
+    public boolean releaseLock(Long dataId, OperateLockType lockType, Long userId) {
+        //会话详情
+        String sessionKey = this.getSessionKey(lockType, dataId);
+        //会话占用了哪些资源
+        String sessionResourcesKey = this.getSessionResourceKey(lockType, dataId);
+        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(RELEASE_SCRIPT, Long.class), List.of(sessionKey, sessionResourcesKey), String.valueOf(userId));
         return result > 0;
     }
 
     /**
-     * 强制释放锁
-     * @param lockKey 锁key
-     * @return 是否释放成功
+     * 是否持有锁
+      * @param operateLockType 锁类型
+      * @param mainLockId 主锁id
+      * @param loginId 登录id
+     * @return 是否持有锁
      */
-    public boolean forceReleaseLock(String lockKey) {
-        return stringRedisTemplate.delete(lockKey);
+    public boolean hasLock(OperateLockType operateLockType, Long mainLockId, Long loginId) {
+        String sessionKey = this.getSessionKey(operateLockType, mainLockId);
+        Object owner = stringRedisTemplate.opsForHash().get(sessionKey, "owner");
+        return owner != null && StringUtils.equals(String.valueOf(loginId), owner.toString());
     }
 
+    /**
+     * 强制释放锁
+      * @param dataId 业务数据id
+      * @param lockType 锁类型
+     * @return 是否释放成功
+     */
+    public boolean forceReleaseLock(Long dataId, OperateLockType lockType) {
+        String sessionKey = this.getSessionKey(lockType, dataId);
+        String sessionResourcesKey = this.getSessionResourceKey(lockType, dataId);
+        Long result = stringRedisTemplate.execute(new DefaultRedisScript<>(FORCE_RELEASE_SCRIPT, Long.class), List.of(sessionKey, sessionResourcesKey));
+        return result > 0;
+    }
+
+    private String getSessionKey(OperateLockType lockType, Long dataId) {
+        return "operate:lock:" + lockType.getBusinessKey() + ":" + dataId;
+    }
+
+    private String getSessionResourceKey(OperateLockType lockType, Long dataId) {
+        return "operate:lock:" + lockType.getBusinessKey() + ":resource:" + dataId;
+    }
 }

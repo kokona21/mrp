@@ -103,4 +103,10 @@ public class PackingVersionController {
         return packingVersionChangeReasonService.getChangeReasonByChangeType(changeType);
     }
 
+    @GetMapping("/getPackingMaterial")
+    @Operation(summary = "分页获取包材物料列表", description = "分页获取包材物料列表")
+    public PageResult<MaterialSimpleVO> getPackingMaterial(@Valid @ParameterObject KeywordQueryForm queryForm) {
+        return packingVersionService.getPackingMaterial(queryForm);
+    }
+
 }

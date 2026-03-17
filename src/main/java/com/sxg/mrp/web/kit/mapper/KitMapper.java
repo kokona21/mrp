@@ -6,6 +6,7 @@ import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitSimpleVO;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -29,4 +30,13 @@ public interface KitMapper extends BaseMapper<KitEntity> {
      * @return 未应用的套装号列表
      */
     List<KitSimpleVO> selectUnApplyKitIdAndNumber();
+
+    /**
+     * 分页查询产成品物料
+     * 被引用过的产成品
+      * @param page 分页参数
+     * @param keyword 查询条件
+     * @return 产成品物料列表
+     */
+    List<MaterialSimpleVO> selectMaterialForKitByKeyword(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
 }

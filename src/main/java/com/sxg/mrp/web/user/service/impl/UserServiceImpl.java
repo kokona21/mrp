@@ -3,7 +3,7 @@ package com.sxg.mrp.web.user.service.impl;
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
-import com.sxg.mrp.web.user.UserInfoVO;
+import com.sxg.mrp.web.user.vo.UserInfoVO;
 import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.mapper.UserMapper;
 import com.sxg.mrp.web.user.service.UserService;

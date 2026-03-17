@@ -40,4 +40,17 @@
         </where>
         group by c.id
     </select>
+
+<!--    根据关键字查询包材物料  04包材-->
+    <select id="selectMaterialForPackingByKeyword" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select id, material_code as materialCode, material_name as materialName, material_spec as materialSpec, unit_name as unitName
+        from material a join material_type b on a.material_type = b.id
+        left join packing_version c on c.material_id = a.id
+        <where>
+            a.deleted = 0 and b.deleted = 0 and b.`code` like '04%' and c.id is null
+            <if test="keyword != null and keyword != ''">
+                and (a.material_code like concat('%', #{keyword}, '%') or a.material_name like concat('%', #{keyword}, '%') or a.material_spec like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
 </mapper>

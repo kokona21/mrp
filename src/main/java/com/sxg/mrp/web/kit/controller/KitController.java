@@ -9,6 +9,8 @@ import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitDetailVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -97,6 +99,12 @@ public class KitController {
     @Operation(summary = "更新套装号", description = "更新套装号")
     public void updateKit(@Valid @RequestBody KitUpdateForm updateForm) {
         kitService.updateKit(updateForm);
+    }
+
+    @GetMapping("/getKitMaterial")
+    @Operation(summary = "分页查询套装号物料", description = "分页查询套装号物料")
+    public PageResult<MaterialSimpleVO> getKitMaterial(@Valid @ParameterObject KeywordQueryForm queryForm) {
+        return kitService.getKitMaterial(queryForm);
     }
 
 }

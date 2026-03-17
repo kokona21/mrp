@@ -20,11 +20,12 @@ import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitFileService;
 import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
-import com.sxg.mrp.web.kit.vo.KitLatestAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.service.MaterialService;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
@@ -36,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -338,108 +338,66 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         this.updateById(updateEntity);
     }
 
-    /**
-     * 获取套装号最新可用版本
-     * 可用的版本：
-     * 1.未启用（待启用）的版本
-     * 2.已启用的版本
-     * @param kitId 套装号ID
-     * @return 套装号下一个可用版本
-     */
-    @Override
-    public KitLatestAvailableVersionVO getKitLatestAvailableVersion(Long kitId) {
-        KitEntity currentKit = this.getById(kitId);
-        if (currentKit == null) {
-            throw new CommonException("套装号不存在");
-        }
-        KitLatestAvailableVersionVO availableVersion = new KitLatestAvailableVersionVO();
-        List<KitEntity> allSubList = new ArrayList<>();
-        this.getAllSubVersion(kitId, allSubList);
-        List<KitEntity> availableList = new ArrayList<>();
-        // 过滤所有可用的子版本并找到最新的子版本（子版本判断：最新创建的可用版本）
-        KitEntity latestAvailableKit = currentKit;
-        for (KitEntity kitEntity : allSubList) {
-            if (kitEntity == null) {
-                continue;
-            }
-            LocalDate enableDate = kitEntity.getEnableDate();
-            LocalDate disableDate = kitEntity.getDisableDate();
-            EnableStaus enableStaus = EnableStaus.calculateStatus(enableDate, disableDate);
-            if (enableStaus == EnableStaus.WAIT_ENABLE || enableStaus == EnableStaus.ENABLE) {
-                LocalDateTime latestCreated = latestAvailableKit.getCreated();
-                LocalDateTime currentCreated = kitEntity.getCreated();
-                if (currentCreated.isAfter(latestCreated)) {
-                    latestAvailableKit = kitEntity;
-                }
-                availableList.add(kitEntity);
-            }
-        }
-        availableVersion.setAvailableList(availableList);
-        availableVersion.setLatestKit(latestAvailableKit);
-        return availableVersion;
-    }
-
-    /**
-      * 获取指定套装号的所有子版本
-     * @param kitId 套装号ID
-     * @param allSubList 可用的版本列表
-     */
-    private void getAllSubVersion(Long kitId, List<KitEntity> allSubList) {
-        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
-        queryWrapper.eq(KitEntity::getFromId, kitId);
-        List<KitEntity> kitEntityList = this.list(queryWrapper);
-        allSubList.addAll(kitEntityList);
-        if (!kitEntityList.isEmpty()) {
-            for (KitEntity kitEntity : kitEntityList) {
-                this.getAllSubVersion(kitEntity.getId(), allSubList);
-            }
-        }
-    }
-
-    /**
-     * 批量获取套装号最新可用版本
-     * @param kitIds 套装号ID集合
-     * @return 套装号最新可用版本映射，key为套装号ID，value为套装号最新可用版本信息
-     */
-    @Override
-    public Map<Long, KitLatestAvailableVersionVO> getKitLatestAvailableVersionByKitIds(Collection<Long> kitIds) {
-        if (kitIds == null || kitIds.isEmpty()) {
-            return Map.of();
-        }
-        Map<Long, KitLatestAvailableVersionVO> kitLatestAvailableVersionMap = new HashMap<>(kitIds.size());
-        for (Long kitId : kitIds) {
-            KitLatestAvailableVersionVO kitLatestAvailableVersion = this.getKitLatestAvailableVersion(kitId);
-            kitLatestAvailableVersionMap.put(kitId, kitLatestAvailableVersion);
-        }
-        return kitLatestAvailableVersionMap;
-    }
-
-    /**
-     * 校验套装号是否存在
-     * @param kitIds 套装号id集合
-     * @return 套装号id 是否存在的映射，key为套装号id，value为是否存在
-     */
-    @Override
-    public Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds) {
-        if (kitIds == null || kitIds.isEmpty()) {
-            return Map.of();
-        }
-        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
-        queryWrapper.select(KitEntity::getId);
-        queryWrapper.in(KitEntity::getId, kitIds);
-        List<KitEntity> kitEntities = this.list(queryWrapper);
-        Map<Long, KitEntity> kitIdMap = kitEntities.stream().filter(e -> e != null && e.getId() != null).collect(Collectors.toMap(KitEntity::getId, Function.identity(), (v1, v2) -> v2));
-        Map<Long, Boolean> kitIdExistsMap = new HashMap<>(kitIdMap.size());
-        for (Long kitId : kitIds) {
-            kitIdExistsMap.put(kitId, kitIdMap.containsKey(kitId));
-        }
-        return kitIdExistsMap;
-    }
-
     @Override
     public boolean checkKitIdExists(Long kitId) {
         LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
         queryWrapper.eq(KitEntity::getId, kitId);
         return this.exists(queryWrapper);
+    }
+
+    /**
+     * 获取套装号物料
+     * @param queryForm 查询表单
+     * @return 套装号物料分页结果
+     */
+    @Override
+    public PageResult<MaterialSimpleVO> getKitMaterial(KeywordQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForKitByKeyword(page, queryForm.getKeyword());
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
+    }
+
+    /**
+     * 获取主锁ID
+     * 套装号升级，是对某一个套装号升级，主数据id为对应的产成品id
+     * @param dataId 数据ID
+     * @return 主锁ID
+     */
+    @Override
+    public Long getMainLockId(Long dataId) {
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.select(KitEntity::getMaterialId);
+        queryWrapper.eq(KitEntity::getId, dataId);
+        KitEntity kitEntity = this.getOne(queryWrapper, false);
+        if (kitEntity == null || kitEntity.getMaterialId() == null) {
+            throw new CommonException("套装号不存在");
+        }
+        return kitEntity.getMaterialId();
+    }
+
+    /**
+     * 获取相关锁ID列表
+     * 锁id为产成品id，关联的则为改产成品下的所有套装号id集合
+     * @param lockId 锁ID
+     * @return 相关锁ID列表
+     */
+    @Override
+    public List<Long> getRelatedLockIdList(Long lockId) {
+        LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
+        queryWrapper.select(KitEntity::getId);
+        queryWrapper.eq(KitEntity::getMaterialId, lockId);
+        List<KitEntity> kitEntities = this.list(queryWrapper);
+        return kitEntities.stream().map(KitEntity::getId).toList();
+    }
+
+    /**
+     * 获取相关业务名称
+     * @return 相关业务名称
+     */
+    @Override
+    public String getRelatedBusinessName() {
+        return "套装号升级";
     }
 }

@@ -3,22 +3,20 @@ package com.sxg.mrp.web.kit.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
+import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
-import com.sxg.mrp.web.kit.vo.KitLatestAvailableVersionVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import jakarta.validation.Valid;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 
 /**
  * @author: jisai
  * @date: 2026/2/3 13:46
  */
-public interface KitService extends IService<KitEntity>, ApprovalStrategy {
+public interface KitService extends IService<KitEntity>, ApprovalStrategy, OperateLockStrategy {
 
     /**
      * 添加套装号
@@ -71,30 +69,16 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy {
     void updateKit(@Valid KitUpdateForm updateForm);
 
     /**
-     * 获取套装号最新可用版本
-     * @param kitId 套装号id
-      * @return 套装号最新可用版本
-     */
-    KitLatestAvailableVersionVO getKitLatestAvailableVersion(Long kitId);
-
-    /**
-      * 批量获取套装号最新可用版本
-      * @param kitIds 套装号id集合
-      * @return 套装号最新可用版本
-     */
-    Map<Long, KitLatestAvailableVersionVO> getKitLatestAvailableVersionByKitIds(Collection<Long> kitIds);
-
-    /**
-     * 检查套装号是否存在
-     * @param kitIds 套装号id集合
-     * @return 套装号id是否存在Map映射
-     */
-    Map<Long, Boolean> checkKitIdsExists(List<Long> kitIds);
-
-    /**
      * 检查套装号是否存在
      * @param kitId 套装号id
      * @return 套装号id是否存在
      */
     boolean checkKitIdExists(Long kitId);
+
+    /**
+     * 分页查询套装号物料
+     * @param queryForm 查询条件
+     * @return 套装号物料列表
+     */
+    PageResult<MaterialSimpleVO> getKitMaterial(@Valid KeywordQueryForm queryForm);
 }

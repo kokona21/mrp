@@ -2,9 +2,13 @@ package com.sxg.mrp.web.bom.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.strategy.approval.ApprovalStrategy;
+import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.*;
 import com.sxg.mrp.web.bom.vo.*;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
@@ -14,7 +18,7 @@ import java.util.List;
  * @author: jisai
  * @date: 2025/9/19 15:33
  */
-public interface BomService extends IService<BomEntity> {
+public interface BomService extends IService<BomEntity>, OperateLockStrategy, ApprovalStrategy {
 
     /**
      * 分页查询BOM列表
@@ -75,4 +79,11 @@ public interface BomService extends IService<BomEntity> {
      * @param saveForm 保存BOM升级表单
      */
     void saveBomUpgrade(@Valid BomSaveForm saveForm);
+
+    /**
+     * 获取BOM物料
+     * @param queryForm 查询表单
+     * @return BOM物料列表
+     */
+    PageResult<MaterialSimpleVO> getBomMaterial(@Valid KeywordQueryForm queryForm);
 }

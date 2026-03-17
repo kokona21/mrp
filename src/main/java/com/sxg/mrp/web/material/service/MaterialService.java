@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
-import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
 import com.sxg.mrp.web.material.vo.MaterialProductVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
@@ -52,7 +52,7 @@ public interface MaterialService extends IService<MaterialEntity> {
      * @param baseTypeCode 物料分类编码例如：04的是包材，06的是成品
      * @return 产成品物料信息分页结果
      */
-    PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(@Valid ProductKeywordQueryForm queryForm, String baseTypeCode);
+    PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(@Valid KeywordQueryForm queryForm, String baseTypeCode);
 
     /**
      * 判断物料是否是产成品

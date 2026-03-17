@@ -2,6 +2,7 @@ package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.form.*;
@@ -15,7 +16,7 @@ import java.util.Set;
  * @author: jisai
  * @date: 2025/10/28 14:38
  */
-public interface PackingVersionService extends IService<PackingVersionEntity>, OperateLockStrategy {
+public interface PackingVersionService extends IService<PackingVersionEntity>, OperateLockStrategy, ApprovalStrategy {
 
     /**
      * 包材版本变更预览
@@ -79,4 +80,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity>, O
      * @return 可用的包材版本列表
      */
     List<PackingVersionEntity> getAllAvailablePackingVersionByKitAndMaterialIds(Long kitId, Set<Long> materialIdSet);
+
+    /**
+     * 分页获取包材物料列表
+     * @param queryForm 查询表单
+     * @return 包材物料列表
+     */
+    PageResult<MaterialSimpleVO> getPackingMaterial(@Valid KeywordQueryForm queryForm);
 }

@@ -31,4 +31,20 @@
         from kit a left join bom b on a.id = b.kit_id
         where a.deleted = 0 for update
     </select>
+
+<!--    查询包材产成品物料 06 产成品-->
+    <select id="selectMaterialForKitByKeyword" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec, a.unit_name as unitName
+        from material a join material_type b on a.material_type = b.id
+        left join kit c on a.id = c.material_id
+        <where>
+            a.deleted = 0 and b.deleted = 0 and b.`code` like '06%' and c.id is null
+            <if test="keyword != null and keyword != ''">
+                and (a.material_name like concat('%', #{keyword}, '%')
+                or a.material_code like concat('%', #{keyword}, '%')
+                or a.material_spec like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+
+    </select>
 </mapper>

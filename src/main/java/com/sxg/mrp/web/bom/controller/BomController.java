@@ -7,6 +7,8 @@ import com.sxg.mrp.web.bom.form.*;
 import com.sxg.mrp.web.bom.service.BomDetailService;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.*;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -97,5 +99,11 @@ public class BomController {
     @OperateLock(dataId = "#saveForm.bomId", type = OperateLockType.BOM_UPGRADE, stepName = "保存BOM升级", finalStep = true)
     public void saveBomUpgrade(@Valid @RequestBody BomSaveForm saveForm) {
         bomService.saveBomUpgrade(saveForm);
+    }
+
+    @GetMapping("/getBomMaterial")
+    @Operation(summary = "获取BOM物料", description = "获取BOM物料")
+    public PageResult<MaterialSimpleVO> getBomMaterial(@Valid @ParameterObject KeywordQueryForm queryForm) {
+        return bomService.getBomMaterial(queryForm);
     }
 }

@@ -11,6 +11,8 @@ import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
+import com.sxg.mrp.web.approval.enums.ApprovalStatus;
+import com.sxg.mrp.web.approval.form.ApprovalForUpgradeForm;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
 import com.sxg.mrp.web.approval.service.ApprovalService;
 import com.sxg.mrp.web.approval.vo.ApprovalResult;
@@ -507,11 +509,13 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         int bomDetailSize = bomSize << 1;
         LocalDate now = LocalDate.now();
         LocalDate threeYearsLater = now.plusYears(3L);
+        LocalDateTime approvalTime = LocalDateTime.now();
         List<BomEntity> bomInsertList = new ArrayList<>(bomSize);
         List<BomEntity> bomUpdateList = new ArrayList<>(bomSize);
         List<PackingVersionEntity> packingInsertList = new ArrayList<>(bomDetailSize);
         List<PackingVersionEntity> packingUpdateList = new ArrayList<>(bomDetailSize);
         List<BomDetailEntity> bomDetailInsertList = new ArrayList<>(bomDetailSize << 1);
+        List<ApprovalForUpgradeForm> approvalList = new ArrayList<>(bomDetailSize << 2);
         Map<Long, BomForPackingUpgradeForm> bomIdUpgradeMap = bomFormList.stream().collect(Collectors.toMap(BomForPackingUpgradeForm::getBomId, Function.identity(), (v1, v2) -> v2));
         for (Map.Entry<Long, List<BomEntity>> prodcutEntry : bomGroupByProduct.entrySet()) {
             List<BomEntity> currentProductBomList = prodcutEntry.getValue().stream().sorted(Comparator.comparing(BomEntity::getMainVersion).thenComparing(BomEntity::getSubVersion)).toList();
@@ -545,11 +549,15 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                     continue;
                 }
                 long nowBomId = snowflakeService.getId();
+                long bomApprovalId = snowflakeService.getId();
                 BomEntity insertEntity = new BomEntity();
                 insertEntity.setId(nowBomId);
                 insertEntity.setMaterialId(bomEntity.getMaterialId());
                 insertEntity.setKitId(bomEntity.getKitId());
                 insertEntity.setFromId(bomEntity.getId());
+                insertEntity.setApprovalId(bomApprovalId);
+                insertEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
+                insertEntity.setLatestApprovalTime(approvalTime);
                 LocalDate newEnableDate = upgradeForm.getNewEnableDate();
                 LocalDate newDisableDate = upgradeForm.getNewDisableDate();
                 if (newEnableDate == null) {
@@ -579,6 +587,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                     subVersionList.add(newSubVersion);
                 }
                 bomInsertList.add(insertEntity);
+                approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.BOM_MANAGEMENT, nowBomId, ApprovalOperateType.UPGRADE, bomId, bomApprovalId));
                 List<BomDetailPackingVO> currentBomPackingList = bomIdPackingMap.get(bomId);
                 List<PackingForPackingUpgradeForm> packingList = upgradeForm.getPackingList();
                 Map<Long, PackingForPackingUpgradeForm> packingIdUpgradeMap = packingList.stream().collect(Collectors.toMap(PackingForPackingUpgradeForm::getPackingId, Function.identity(), (v1, v2) -> v2));
@@ -609,6 +618,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                         packingUpgradeFormNewDisableDate = threeYearsLater;
                     }
                     long newPackingId = snowflakeService.getId();
+                    long packingApprovalId = snowflakeService.getId();
                     PackingVersionEntity insertPackingEntity = new PackingVersionEntity();
                     insertPackingEntity.setId(newPackingId);
                     insertPackingEntity.setMaterialId(packingVO.getMaterialId());
@@ -619,7 +629,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                     insertPackingEntity.setDisableDate(packingUpgradeFormNewDisableDate);
                     insertPackingEntity.setEnableStatus(EnableStaus.calculateStatus(packingUpgradeFormNewEnableDate, packingUpgradeFormNewDisableDate).getCode());
                     insertPackingEntity.setFromVersionId(packingVO.getVersionId());
+                    insertPackingEntity.setApprovalId(packingApprovalId);
+                    insertPackingEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
+                    insertPackingEntity.setLatestApprovalTime(approvalTime);
                     packingInsertList.add(insertPackingEntity);
+                    approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.PACKING_VERSION_MANAGEMENT, newPackingId, ApprovalOperateType.UPGRADE, packingVO.getVersionId(), packingApprovalId));
                     BomDetailEntity bomDetailEntity = new BomDetailEntity();
                     bomDetailEntity.setBomId(nowBomId);
                     bomDetailEntity.setMaterialId(packingVO.getMaterialId());
@@ -629,18 +643,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                     bomDetailInsertList.add(bomDetailEntity);
                     LocalDate originPackingDisableDate = packingUpgradeForm.getDisableDate();
                     if (originPackingDisableDate != null) {
+                        long packingUpdateApprovalId = snowflakeService.getId();
                         PackingVersionEntity packingUpdateEntity = new PackingVersionEntity();
                         packingUpdateEntity.setId(packingVO.getVersionId());
                         packingUpdateEntity.setVersion(packingVO.getVersion());
                         packingUpdateEntity.setDisableDate(originPackingDisableDate);
                         EnableStaus originPackingEntableStatus = EnableStaus.calculateStatus(packingVO.getEnableDate(), originPackingDisableDate);
                         packingUpdateEntity.setEnableStatus(originPackingEntableStatus.getCode());
+                        packingUpdateEntity.setApprovalId(packingUpdateApprovalId);
+                        packingUpdateEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
+                        packingUpdateEntity.setLatestApprovalTime(approvalTime);
                         packingUpdateList.add(packingUpdateEntity);
+                        approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.PACKING_VERSION_MANAGEMENT, packingVO.getVersionId(), ApprovalOperateType.EDIT, packingVO.getVersionId(), packingUpdateApprovalId));
                     }
                 }
             }
         }
-        // todo 审批未确定
         if (!bomInsertList.isEmpty()) {
             bomService.saveBatch(bomInsertList);
         }
@@ -655,6 +673,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         }
         if (!bomDetailInsertList.isEmpty()) {
             bomDetailMapper.insert(bomDetailInsertList);
+        }
+        if (!approvalList.isEmpty()) {
+            approvalService.saveUpgradeApprovalList(approvalList);
         }
     }
 
@@ -990,7 +1011,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         LambdaQueryWrapper<PackingVersionEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionEntity.class);
         queryWrapper.select(PackingVersionEntity::getMaterialId);
         queryWrapper.eq(PackingVersionEntity::getId, dataId);
-        return this.getOne(queryWrapper, false).getMaterialId();
+        PackingVersionEntity packingVersionEntity = this.getOne(queryWrapper, false);
+        if (packingVersionEntity == null || packingVersionEntity.getMaterialId() == null) {
+            throw new CommonException("包材版本不存在");
+        }
+        return packingVersionEntity.getMaterialId();
     }
 
     /**
@@ -1029,5 +1054,19 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         List<Long> versionIds = new ArrayList<>(kitDetailEntityList.size());
         kitDetailEntityList.forEach(kitDetailEntity -> versionIds.add(kitDetailEntity.getPackingVersionId()));
         return this.listByIds(versionIds);
+    }
+
+    /**
+     * 根据关键字查询包材
+     * @param queryForm 查询条件
+     * @return 包材列表
+     */
+    @Override
+    public PageResult<MaterialSimpleVO> getPackingMaterial(KeywordQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForPackingByKeyword(page, queryForm.getKeyword());
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 }

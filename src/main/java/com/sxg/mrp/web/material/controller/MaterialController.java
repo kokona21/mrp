@@ -3,7 +3,7 @@ package com.sxg.mrp.web.material.controller;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
-import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
 import com.sxg.mrp.web.material.service.*;
 import com.sxg.mrp.web.material.vo.*;
@@ -77,13 +77,13 @@ public class MaterialController {
 
     @GetMapping("/getProductMaterialPage")
     @Operation(summary = "分页搜索产成品", description = "分页搜索产成品（包材版本管理页面）")
-    public PageResult<MaterialSimpleVO> getProductMaterialPage(@ParameterObject @Valid ProductKeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getProductMaterialPage(@ParameterObject @Valid KeywordQueryForm queryForm) {
         return materialService.getBasicTypeMaterialPage(queryForm, "06");
     }
 
     @GetMapping("/getPackingMaterialPage")
     @Operation(summary = "分页搜索包材", description = "分页搜索包材（新增包材版本弹窗）")
-    public PageResult<MaterialSimpleVO> getPackingMaterialPage(@ParameterObject @Valid ProductKeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getPackingMaterialPage(@ParameterObject @Valid KeywordQueryForm queryForm) {
         return materialService.getBasicTypeMaterialPage(queryForm, "04");
     }
 

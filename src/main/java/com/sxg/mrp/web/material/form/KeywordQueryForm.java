@@ -14,7 +14,7 @@ import java.io.Serial;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "产成品物料查询表单", description = "产成品物料查询表单")
-public class ProductKeywordQueryForm extends PageRequest {
+public class KeywordQueryForm extends PageRequest {
 
     @Serial
     private static final long serialVersionUID = -7422133875847389573L;

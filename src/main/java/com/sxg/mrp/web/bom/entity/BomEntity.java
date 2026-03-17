@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * bom 只有主版本号，没有小版本号
@@ -72,6 +73,24 @@ public class BomEntity extends BaseEntity {
      */
     @TableField("enable_status")
     private Integer enableStatus;
+
+    /**
+     * 审批id
+     */
+    @TableField("approval_id")
+    private Long approvalId;
+
+    /**
+     * 审批状态
+     */
+    @TableField("approval_status")
+    private Integer approvalStatus;
+
+    /**
+     * 最新审批时间
+     */
+    @TableField("latest_approval_time")
+    private LocalDateTime latestApprovalTime;
 
     /**
      * 来源id（从哪个bom升级而来）

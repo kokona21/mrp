@@ -10,6 +10,7 @@ import com.sxg.mrp.web.bom.vo.HistoryBomVO;
 import com.sxg.mrp.web.bom.vo.PackingVersionChangeBomPreviewDetailVO;
 import com.sxg.mrp.web.material.vo.InvolveBomVO;
 import com.sxg.mrp.web.material.vo.MaterialBomIdVO;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
@@ -66,4 +67,12 @@ public interface BomMapper extends BaseMapper<BomEntity> {
      * @return BOM简单信息列表
      */
     List<BomSimpleVO> selectBomSimpleByPackingVersionId(@Param("packingVersionId") Long packingVersionId);
+
+    /**
+     * 根据关键字查询物料列表
+     * @param page 分页参数
+     * @param keyword 关键字
+     * @return 物料列表
+     */
+    List<MaterialSimpleVO> selectMaterialForBom(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
 }

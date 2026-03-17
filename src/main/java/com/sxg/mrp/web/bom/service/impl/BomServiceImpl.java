@@ -8,6 +8,11 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.web.approval.enums.ApprovalBizType;
+import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
+import com.sxg.mrp.web.approval.enums.ApprovalStatus;
+import com.sxg.mrp.web.approval.form.ApprovalForUpgradeForm;
+import com.sxg.mrp.web.approval.service.ApprovalService;
 import com.sxg.mrp.web.bom.entity.BomDetailEntity;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.*;
@@ -24,8 +29,10 @@ import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
+import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.user.entity.UserEntity;
 import com.sxg.mrp.web.user.service.UserService;
 import jakarta.annotation.Resource;
@@ -80,6 +87,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
 
     @Resource
     private KitMapper kitMapper;
+
+    @Resource
+    private ApprovalService approvalService;
 
     /**
      * 分页查询BOM列表
@@ -395,6 +405,8 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         Map<Integer, BomAddRetainForm> retainMap = retainList.stream().collect(Collectors.toMap(BomAddRetainForm::getSubVersion, Function.identity(), (v1, v2) -> v2));
         int subVersion = 1;
         int realSubVersion = 1;
+        LocalDateTime approvalTime = LocalDateTime.now();
+        List<ApprovalForUpgradeForm> approvalList = new ArrayList<>(combinations.size());
         List<Long> bomIds = new ArrayList<>(combinations.size());
         for (List<MaterialPackingOption> combination : combinations) {
             BomAddRetainForm retainForm = retainMap.get(subVersion);
@@ -406,6 +418,7 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             LocalDate enableDate = retainForm.getEnableDate();
             LocalDate disableDate = retainForm.getDisableDate();
             long id = snowflakeService.getId();
+            long approvalId = snowflakeService.getId();
             bomIds.add(id);
             BomEntity bom = new BomEntity();
             bom.setId(id);
@@ -417,7 +430,11 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             bom.setDisableDate(disableDate);
             bom.setEnableStatus(EnableStaus.calculateStatus(enableDate, disableDate).getCode());
             bom.setDescription(addForm.getDescription());
+            bom.setApprovalId(approvalId);
+            bom.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
+            bom.setLatestApprovalTime(approvalTime);
             insertList.add(bom);
+            approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.BOM_MANAGEMENT, id, ApprovalOperateType.ADD, null, approvalId));
             combination.stream().map(MaterialPackingOption::getVersionList).flatMap(List::stream).forEach(version -> {
                 BomSubMaterialForm subMaterialForm = subMaterialMap.get(version.getMaterialId());
                 BomDetailEntity bomDetail = new BomDetailEntity();
@@ -429,8 +446,8 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
                 bomDetailList.add(bomDetail);
             });
         }
-        // todo 审批
         this.saveBatch(insertList);
+        approvalService.saveUpgradeApprovalList(approvalList);
         bomDetailMapper.insert(bomDetailList);
         Long fileSessionId = addForm.getFileSessionId();
         if (fileSessionId != null) {
@@ -759,9 +776,11 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         }
         List<BomEntity> bomInsertList = new ArrayList<>(size);
         List<BomDetailEntity> bomDetailInsertList = new ArrayList<>(size << 1);
+        List<ApprovalForUpgradeForm> approvalList = new ArrayList<>(size);
         List<BomAddRetainForm> retainList = saveForm.getRetainList();
         Map<Integer, BomAddRetainForm> retainMap = retainList.stream().collect(Collectors.toMap(BomAddRetainForm::getSubVersion, Function.identity(), (v1, v2) -> v2));
         List<Long> bomIds = new  ArrayList<>(size);
+        LocalDateTime approvalTime = LocalDateTime.now();
         for (List<MaterialPackingOption> combination : combinations) {
             BomAddRetainForm retainForm = retainMap.get(subVersion);
             Boolean retain = retainForm.getRetain();
@@ -772,6 +791,7 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             LocalDate enableDate = retainForm.getEnableDate();
             LocalDate disableDate = retainForm.getDisableDate();
             long id = snowflakeService.getId();
+            long approvalId = snowflakeService.getId();
             bomIds.add(id);
             BomEntity insertBomEntity = new BomEntity();
             insertBomEntity.setId(id);
@@ -784,7 +804,11 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             insertBomEntity.setEnableStatus(EnableStaus.calculateStatus(enableDate, disableDate).getCode());
             insertBomEntity.setFromId(bomEntity.getId());
             insertBomEntity.setDescription(saveForm.getDescription());
+            insertBomEntity.setApprovalId(approvalId);
+            insertBomEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
+            insertBomEntity.setLatestApprovalTime(approvalTime);
             bomInsertList.add(insertBomEntity);
+            approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.BOM_MANAGEMENT, id, ApprovalOperateType.UPGRADE, bomEntity.getId(), approvalId));
             combination.stream().map(MaterialPackingOption::getVersionList).flatMap(List::stream).forEach(version -> {
                 BomUpgradeDetailForm bomUpgradeDetailForm = detailMap.get(version.getMaterialId());
                 BomDetailEntity bomDetailEntity = new BomDetailEntity();
@@ -796,12 +820,69 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
                 bomDetailInsertList.add(bomDetailEntity);
             });
         }
-        //todo 审批
-        this.saveBatch(bomInsertList);
+        if (!bomInsertList.isEmpty()) {
+            this.saveBatch(bomInsertList);
+            approvalService.saveUpgradeApprovalList(approvalList);
+        }
         bomDetailMapper.insert(bomDetailInsertList);
         Long fileSessionId = saveForm.getFileSessionId();
         if (fileSessionId != null) {
             bomFileService.saveBomFile(bomIds, fileSessionId);
         }
+    }
+
+    /**
+     * 根据关键字查询bom物料
+     * @param queryForm 查询表单
+     * @return 物料列表
+     */
+    @Override
+    public PageResult<MaterialSimpleVO> getBomMaterial(KeywordQueryForm queryForm) {
+        Integer pageIndex = queryForm.getPageIndex();
+        Integer pageSize = queryForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForBom(page, queryForm.getKeyword());
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
+    }
+
+    /**
+     * 根据数据ID获取主锁ID
+     * 数据id为某个bom的id，主锁id为bom对应的产成品id
+     * @param dataId 数据ID
+     * @return 主锁ID
+     */
+    @Override
+    public Long getMainLockId(Long dataId) {
+        LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
+        queryWrapper.select(BomEntity::getMaterialId);
+        queryWrapper.eq(BomEntity::getId, dataId);
+        BomEntity bomEntity = this.getOne(queryWrapper);
+        if (bomEntity == null || bomEntity.getMaterialId() == null) {
+            throw new CommonException("BOM不存在");
+        }
+        return bomEntity.getMaterialId();
+    }
+
+    /**
+     * 根据数据ID获取相关锁ID列表
+     * lockId为对应产成品id，关联id为该产成品id对应的所有bom的id
+     * @param lockId 数据ID
+     * @return 相关锁ID列表
+     */
+    @Override
+    public List<Long> getRelatedLockIdList(Long lockId) {
+        LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
+        queryWrapper.select(BomEntity::getId);
+        queryWrapper.eq(BomEntity::getMaterialId, lockId);
+        List<BomEntity> bomEntityList = this.list(queryWrapper);
+        if (bomEntityList == null || bomEntityList.isEmpty()) {
+            return List.of();
+        }
+        return bomEntityList.stream().map(BomEntity::getId).collect(Collectors.toList());
+    }
+
+    @Override
+    public String getRelatedBusinessName() {
+        return "BOM管理";
     }
 }

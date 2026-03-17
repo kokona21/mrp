@@ -16,7 +16,7 @@ import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
 import com.sxg.mrp.web.material.enums.MaterialBaseTypeCode;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
-import com.sxg.mrp.web.material.form.ProductKeywordQueryForm;
+import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
 import com.sxg.mrp.web.material.mapper.MaterialMapper;
 import com.sxg.mrp.web.material.service.MaterialService;
@@ -293,7 +293,7 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
      * @return 产成品物料信息分页结果
      */
     @Override
-    public PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(ProductKeywordQueryForm queryForm, String baseTypeCode) {
+    public PageResult<MaterialSimpleVO> getBasicTypeMaterialPage(KeywordQueryForm queryForm, String baseTypeCode) {
         Integer pageIndex = queryForm.getPageIndex();
         Integer pageSize = queryForm.getPageSize();
         String keyword = queryForm.getKeyword();
