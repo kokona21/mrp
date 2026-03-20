@@ -3,11 +3,11 @@ package com.sxg.mrp.web.bom.controller;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.aop.annotation.OperateLock;
 import com.sxg.mrp.enums.OperateLockType;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.bom.form.*;
 import com.sxg.mrp.web.bom.service.BomDetailService;
 import com.sxg.mrp.web.bom.service.BomService;
 import com.sxg.mrp.web.bom.vo.*;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -103,7 +103,7 @@ public class BomController {
 
     @GetMapping("/getBomMaterial")
     @Operation(summary = "获取BOM物料", description = "获取BOM物料")
-    public PageResult<MaterialSimpleVO> getBomMaterial(@Valid @ParameterObject KeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getBomMaterial(@Valid @ParameterObject MaterialUnionQueryForm queryForm) {
         return bomService.getBomMaterial(queryForm);
     }
 }

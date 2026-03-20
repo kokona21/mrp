@@ -8,6 +8,7 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.enums.ApprovalStatus;
@@ -29,7 +30,6 @@ import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.vo.KitSimpleVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.service.PackingVersionService;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
@@ -837,11 +837,11 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
      * @return 物料列表
      */
     @Override
-    public PageResult<MaterialSimpleVO> getBomMaterial(KeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getBomMaterial(MaterialUnionQueryForm queryForm) {
         Integer pageIndex = queryForm.getPageIndex();
         Integer pageSize = queryForm.getPageSize();
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
-        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForBom(page, queryForm.getKeyword());
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForBom(page, queryForm);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 

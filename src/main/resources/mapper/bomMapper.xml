@@ -137,11 +137,22 @@
             and b.`code` like '06%'
             and c.id is not null
             and a.deleted = 0 and b.deleted = 0 and c.id is null
-            <if test="keyword != null and keyword != ''">
-                and (a.material_name like concat('%', #{keyword}, '%')
-                or a.material_code like concat('%', #{keyword}, '%')
-                or a.material_spec like concat('%', #{keyword}, '%'))
-            </if>
+            <choose>
+                <when test="queryForm.materialId != null">
+                    and a.id = #{queryForm.materialId}
+                </when>
+                <otherwise>
+                    <if test="queryForm.materialName != null and queryForm.materialName != ''">
+                        and a.material_name like concat('%', #{queryForm.materialName}, '%')
+                    </if>
+                    <if test="queryForm.materialCode != null and queryForm.materialCode != ''">
+                        and a.material_code like concat('%', #{queryForm.materialCode}, '%')
+                    </if>
+                    <if test="queryForm.materialSpec != null and queryForm.materialSpec != ''">
+                        and a.material_spec like concat('%', #{queryForm.materialSpec}, '%')
+                    </if>
+                </otherwise>
+            </choose>
         </where>
     </select>
 </mapper>

@@ -2,6 +2,7 @@ package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
@@ -86,5 +87,5 @@ public interface PackingVersionService extends IService<PackingVersionEntity>, O
      * @param queryForm 查询表单
      * @return 包材物料列表
      */
-    PageResult<MaterialSimpleVO> getPackingMaterial(@Valid KeywordQueryForm queryForm);
+    PageResult<MaterialSimpleVO> getPackingMaterial(@Valid MaterialUnionQueryForm queryForm);
 }

@@ -8,6 +8,7 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.utils.CglibBeanUtils;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
@@ -1062,11 +1063,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
      * @return 包材列表
      */
     @Override
-    public PageResult<MaterialSimpleVO> getPackingMaterial(KeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getPackingMaterial(MaterialUnionQueryForm queryForm) {
         Integer pageIndex = queryForm.getPageIndex();
         Integer pageSize = queryForm.getPageSize();
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
-        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForPackingByKeyword(page, queryForm.getKeyword());
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForPackingByQueryForm(page, queryForm);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 }

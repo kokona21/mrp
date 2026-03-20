@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
@@ -23,7 +24,6 @@ import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.user.entity.UserEntity;
@@ -351,11 +351,11 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
      * @return 套装号物料分页结果
      */
     @Override
-    public PageResult<MaterialSimpleVO> getKitMaterial(KeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getKitMaterial(MaterialUnionQueryForm queryForm) {
         Integer pageIndex = queryForm.getPageIndex();
         Integer pageSize = queryForm.getPageSize();
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
-        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForKitByKeyword(page, queryForm.getKeyword());
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForKitByQueryForm(page, queryForm);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
     }
 

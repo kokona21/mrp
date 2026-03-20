@@ -2,6 +2,7 @@ package com.sxg.mrp.web.bom.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.BomQueryForm;
 import com.sxg.mrp.web.bom.vo.BomSimpleVO;
@@ -71,8 +72,8 @@ public interface BomMapper extends BaseMapper<BomEntity> {
     /**
      * 根据关键字查询物料列表
      * @param page 分页参数
-     * @param keyword 关键字
+     * @param queryForm 查询表单
      * @return 物料列表
      */
-    List<MaterialSimpleVO> selectMaterialForBom(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
+    List<MaterialSimpleVO> selectMaterialForBom(Page<MaterialSimpleVO> page, @Param("queryForm") MaterialUnionQueryForm queryForm);
 }

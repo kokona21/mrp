@@ -4,6 +4,7 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.aop.annotation.OperateLock;
 import com.sxg.mrp.enums.OperateLockType;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.material.enums.PackingChangeType;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.PackingVersionChangeReasonService;
@@ -105,7 +106,7 @@ public class PackingVersionController {
 
     @GetMapping("/getPackingMaterial")
     @Operation(summary = "分页获取包材物料列表", description = "分页获取包材物料列表")
-    public PageResult<MaterialSimpleVO> getPackingMaterial(@Valid @ParameterObject KeywordQueryForm queryForm) {
+    public PageResult<MaterialSimpleVO> getPackingMaterial(@Valid @ParameterObject MaterialUnionQueryForm queryForm) {
         return packingVersionService.getPackingMaterial(queryForm);
     }
 

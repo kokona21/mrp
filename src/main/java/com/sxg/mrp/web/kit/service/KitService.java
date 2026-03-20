@@ -2,13 +2,13 @@ package com.sxg.mrp.web.kit.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import jakarta.validation.Valid;
 
@@ -80,5 +80,5 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy, Opera
      * @param queryForm 查询条件
      * @return 套装号物料列表
      */
-    PageResult<MaterialSimpleVO> getKitMaterial(@Valid KeywordQueryForm queryForm);
+    PageResult<MaterialSimpleVO> getKitMaterial(@Valid MaterialUnionQueryForm queryForm);
 }

@@ -2,6 +2,7 @@ package com.sxg.mrp.web.kit.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
@@ -35,8 +36,8 @@ public interface KitMapper extends BaseMapper<KitEntity> {
      * 分页查询产成品物料
      * 被引用过的产成品
       * @param page 分页参数
-     * @param keyword 查询条件
+     * @param queryForm 查询条件
      * @return 产成品物料列表
      */
-    List<MaterialSimpleVO> selectMaterialForKitByKeyword(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
+    List<MaterialSimpleVO> selectMaterialForKitByQueryForm(Page<MaterialSimpleVO> page, @Param("queryForm") MaterialUnionQueryForm queryForm);
 }

@@ -2,12 +2,12 @@ package com.sxg.mrp.web.bom.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sxg.common.PageResult;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.*;
 import com.sxg.mrp.web.bom.vo.*;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import jakarta.validation.Valid;
 
@@ -85,5 +85,5 @@ public interface BomService extends IService<BomEntity>, OperateLockStrategy, Ap
      * @param queryForm 查询表单
      * @return BOM物料列表
      */
-    PageResult<MaterialSimpleVO> getBomMaterial(@Valid KeywordQueryForm queryForm);
+    PageResult<MaterialSimpleVO> getBomMaterial(@Valid MaterialUnionQueryForm queryForm);
 }

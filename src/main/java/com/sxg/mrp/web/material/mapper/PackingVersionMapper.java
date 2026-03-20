@@ -2,6 +2,7 @@ package com.sxg.mrp.web.material.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.vo.IdCountVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
@@ -34,10 +35,10 @@ public interface PackingVersionMapper extends BaseMapper<PackingVersionEntity> {
     List<IdCountVO> countProductReferenceTimes(@Param("packingVersionIds") List<Long> packingVersionIds);
 
     /**
-     * 根据关键字分页查询包材列表
+     * 根据查询表单分页查询包材列表
      * @param page 分页参数
-     * @param keyword 关键字
+     * @param queryForm 查询表单
      * @return 包材列表
      */
-    List<MaterialSimpleVO> selectMaterialForPackingByKeyword(Page<MaterialSimpleVO> page, @Param("keyword") String keyword);
+    List<MaterialSimpleVO> selectMaterialForPackingByQueryForm(Page<MaterialSimpleVO> page, @Param("queryForm") MaterialUnionQueryForm queryForm);
 }
