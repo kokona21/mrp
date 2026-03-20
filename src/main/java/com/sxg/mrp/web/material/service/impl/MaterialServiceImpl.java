@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.sxg.common.CursorResult;
 import com.sxg.common.PageResult;
 import com.sxg.common.Result;
 import com.sxg.common.exception.CommonException;
@@ -15,6 +16,7 @@ import com.sxg.mrp.vo.GsTableResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.entity.MaterialTypeEntity;
 import com.sxg.mrp.web.material.enums.MaterialBaseTypeCode;
+import com.sxg.mrp.web.material.form.KeywordCursorForm;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
@@ -355,5 +357,101 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, MaterialEnt
             return StringUtils.startsWith(materialTypeCOde, MaterialBaseTypeCode.PACKAGING.getCode());
         }
         return false;
+    }
+
+    /**
+     * 根据物料编码取物料信息
+      * @param cursorForm 物料编码查询表单
+     * @return 物料信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getMaterialByCode(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialCode = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialByCode(page, materialCode);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
+    }
+
+    /**
+     * 根据物料名称取物料信息
+     * @param cursorForm 物料名称查询表单
+     * @return 物料信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getMaterialByName(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialName = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialByName(page, materialName);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
+    }
+
+    /**
+     * 根据物料规格取物料信息
+     * @param cursorForm 物料规格查询表单
+     * @return 物料信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getMaterialBySpec(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialSpec = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialBySpec(page, materialSpec);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
+    }
+
+    /**
+     * 根据物料编码取产成品信息
+     * @param cursorForm 物料编码查询表单
+     * @return 产成品信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getProductionByCode(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialCode = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectProductionByCode(page, materialCode);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
+    }
+
+    /**
+     * 根据物料名称取产成品信息
+     * @param cursorForm 物料名称查询表单
+     * @return 产成品信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getProductionByName(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialName = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectProductionByName(page, materialName);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
+    }
+
+    /**
+     * 根据物料规格取产成品信息
+     * @param cursorForm 物料规格查询表单
+     * @return 产成品信息分页结果
+     */
+    @Override
+    public CursorResult<MaterialSimpleVO> getProductionBySpec(KeywordCursorForm cursorForm) {
+        Integer pageSize = cursorForm.getPageSize();
+        Page<MaterialSimpleVO> page = new Page<>(1, pageSize + 1);
+        String materialSpec = cursorForm.getKeyword();
+        List<MaterialSimpleVO> pageResult = this.baseMapper.selectProductionBySpec(page, materialSpec);
+        boolean isLastPage = pageResult.size() <= pageSize;
+        List<MaterialSimpleVO> result = pageResult.subList(0, pageSize);
+        return CursorResult.buildData(result.getLast().getId(), isLastPage, result);
     }
 }

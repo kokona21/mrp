@@ -52,4 +52,70 @@
         </where>
         and deleted = 0
     </select>
+
+<!--    根据编码查询物料信息-->
+    <select id="selectMaterialByCode" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.code like concat('%', #{code}, '%')
+            and b.code like concat('06', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+    <!--    根据名称查询物料信息-->
+    <select id="selectMaterialByName" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.material_name like concat('%', #{name}, '%')
+            and b.code like concat('06', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+<!--    根据规格查询物料信息-->
+    <select id="selectMaterialBySpec" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.material_spec like concat('%', #{spec}, '%')
+            and b.code like concat('06', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+<!--    根据编码查询产成品信息-->
+    <select id="selectProductionByCode" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.code like concat('%', #{code}, '%')
+            and b.code like concat('04', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+    <!--    根据名称查询产成品信息-->
+    <select id="selectProductionByName" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.material_name like concat('%', #{name}, '%')
+            and b.code like concat('04', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
+
+    <!--    根据规格查询产成品信息-->
+    <select id="selectProductionBySpec" resultType="com.sxg.mrp.web.material.vo.MaterialSimpleVO">
+        select a.id, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec
+        from material a left join material_type b on a.material_type = b.id
+        <where>
+            a.material_spec like concat('%', #{spec}, '%')
+            and b.code like concat('04', '%')
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
 </mapper>

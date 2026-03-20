@@ -103,4 +103,40 @@ public class PackingVersionResultVO implements Serializable {
     @Schema(description = "关联产成品个数")
     private Long unionProductNumber;
 
+    /**
+     * 来源类型
+     */
+    @JsonIgnore
+    private Integer sourceType;
+
+    /**
+     * 来源ID
+     */
+    @JsonIgnore
+    private Long sourceId;
+
+    /**
+     * 目标ID
+     */
+    @JsonIgnore
+    private Long sourceDestId;
+
+    /**
+     * 来源类型
+     */
+    @Schema(description = "来源类型")
+    private String sourceTypeDesc;
+
+    /**
+     * 来源版本
+     */
+    @Schema(description = "来源版本")
+    private String sourceVersion;
+
+    /**
+     * 目标版本
+     */
+    @Schema(description = "目标版本")
+    private String destVersion;
+
 }

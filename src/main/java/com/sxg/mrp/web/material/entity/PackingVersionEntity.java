@@ -2,6 +2,7 @@ package com.sxg.mrp.web.material.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.sxg.mrp.enums.SourceType;
 import com.sxg.mybatisplus.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -100,6 +101,25 @@ public class PackingVersionEntity extends BaseEntity {
      */
     @TableField("from_version_id")
     private Long fromVersionId;
+
+    /**
+     * 来源类型
+     * 详见：{@link SourceType}
+     */
+    @TableField("source_type")
+    private Integer sourceType;
+
+    /**
+     * 来源id
+     */
+    @TableField("source_id")
+    private Long sourceId;
+
+    /**
+     * 来源目标id(从来源id升级到目标id)
+     */
+    @TableField("source_dest_id")
+    private Long sourceDestId;
 
     /**
      * 描述

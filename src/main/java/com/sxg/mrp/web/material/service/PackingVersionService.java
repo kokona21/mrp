@@ -5,6 +5,7 @@ import com.sxg.common.PageResult;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
+import com.sxg.mrp.strategy.source.SourceTypeStrategy;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
 import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.vo.*;
@@ -17,7 +18,7 @@ import java.util.Set;
  * @author: jisai
  * @date: 2025/10/28 14:38
  */
-public interface PackingVersionService extends IService<PackingVersionEntity>, OperateLockStrategy, ApprovalStrategy {
+public interface PackingVersionService extends IService<PackingVersionEntity>, OperateLockStrategy, ApprovalStrategy, SourceTypeStrategy {
 
     /**
      * 包材版本变更预览

@@ -1,8 +1,10 @@
 package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.sxg.common.CursorResult;
 import com.sxg.common.PageResult;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
+import com.sxg.mrp.web.material.form.KeywordCursorForm;
 import com.sxg.mrp.web.material.form.MaterialPageForm;
 import com.sxg.mrp.web.material.form.KeywordQueryForm;
 import com.sxg.mrp.web.material.form.ProductQueryForm;
@@ -72,4 +74,46 @@ public interface MaterialService extends IService<MaterialEntity> {
      * 判断物料是否是包材
      */
     boolean isPacking(Long materialId);
+
+    /**
+     * 根据物料编码分页获取物料列表
+     * @param cursorForm 物料编码分页查询表单
+     * @return 物料列表
+     */
+    CursorResult<MaterialSimpleVO> getMaterialByCode(@Valid KeywordCursorForm cursorForm);
+
+    /**
+     * 根据物料名称分页获取物料列表
+     * @param cursorForm 物料名称分页查询表单
+     * @return 物料列表
+     */
+    CursorResult<MaterialSimpleVO> getMaterialByName(@Valid KeywordCursorForm cursorForm);
+
+    /**
+     * 根据物料规格分页获取物料列表
+     * @param cursorForm 物料规格分页查询表单
+     * @return 物料列表
+     */
+    CursorResult<MaterialSimpleVO> getMaterialBySpec(@Valid KeywordCursorForm cursorForm);
+
+    /**
+     * 根据物料编码分页获取产成品列表
+     * @param cursorForm 物料编码分页查询表单
+     * @return 产成品列表
+     */
+    CursorResult<MaterialSimpleVO> getProductionByCode(@Valid KeywordCursorForm cursorForm);
+
+    /**
+     * 根据物料名称分页获取产成品列表
+     * @param cursorForm 物料名称分页查询表单
+     * @return 产成品列表
+     */
+    CursorResult<MaterialSimpleVO> getProductionByName(@Valid KeywordCursorForm cursorForm);
+
+    /**
+     * 根据物料规格分页获取产成品列表
+     * @param cursorForm 物料规格分页查询表单
+     * @return 产成品列表
+     */
+    CursorResult<MaterialSimpleVO> getProductionBySpec(@Valid KeywordCursorForm cursorForm);
 }

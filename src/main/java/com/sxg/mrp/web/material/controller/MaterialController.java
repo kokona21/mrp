@@ -1,10 +1,8 @@
 package com.sxg.mrp.web.material.controller;
 
+import com.sxg.common.CursorResult;
 import com.sxg.common.PageResult;
-import com.sxg.mrp.web.material.form.MaterialPageForm;
-import com.sxg.mrp.web.material.form.MaterialTypeQueryForm;
-import com.sxg.mrp.web.material.form.KeywordQueryForm;
-import com.sxg.mrp.web.material.form.ProductQueryForm;
+import com.sxg.mrp.web.material.form.*;
 import com.sxg.mrp.web.material.service.*;
 import com.sxg.mrp.web.material.vo.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -85,6 +83,42 @@ public class MaterialController {
     @Operation(summary = "分页搜索包材", description = "分页搜索包材（新增包材版本弹窗）")
     public PageResult<MaterialSimpleVO> getPackingMaterialPage(@ParameterObject @Valid KeywordQueryForm queryForm) {
         return materialService.getBasicTypeMaterialPage(queryForm, "04");
+    }
+
+    @GetMapping("/getMaterialByCode")
+    @Operation(summary = "通过编码查询物料", description = "通过编码查询物料")
+    public CursorResult<MaterialSimpleVO> getMaterialByCode(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getMaterialByCode(cursorForm);
+    }
+
+    @GetMapping("/getMaterialByName")
+    @Operation(summary = "通过名称查询物料", description = "通过名称查询物料")
+    public CursorResult<MaterialSimpleVO> getMaterialByName(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getMaterialByName(cursorForm);
+    }
+
+    @GetMapping("/getMaterialBySpec")
+    @Operation(summary = "通过规格查询物料", description = "通过规格查询物料")
+    public CursorResult<MaterialSimpleVO> getMaterialBySpec(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getMaterialBySpec(cursorForm);
+    }
+
+    @GetMapping("/getProductionByCode")
+    @Operation(summary = "通过编码查询产成品", description = "通过编码查询产成品")
+    public CursorResult<MaterialSimpleVO> getProductionByCode(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getProductionByCode(cursorForm);
+    }
+
+    @GetMapping("/getProductionByName")
+    @Operation(summary = "通过名称查询产成品", description = "通过名称查询产成品")
+    public CursorResult<MaterialSimpleVO> getProductionByName(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getProductionByName(cursorForm);
+    }
+
+    @GetMapping("/getProductionBySpec")
+    @Operation(summary = "通过规格查询产成品", description = "通过规格查询产成品")
+    public CursorResult<MaterialSimpleVO> getProductionBySpec(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        return materialService.getProductionBySpec(cursorForm);
     }
 
 

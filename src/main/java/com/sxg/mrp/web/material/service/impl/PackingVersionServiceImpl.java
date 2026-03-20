@@ -9,7 +9,10 @@ import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
+import com.sxg.mrp.form.SourceForm;
 import com.sxg.mrp.utils.CglibBeanUtils;
+import com.sxg.mrp.utils.SourceTypeUtils;
+import com.sxg.mrp.vo.SourceVO;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.enums.ApprovalStatus;
@@ -90,6 +93,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Resource
     private KitDetailMapper kitDetailMapper;
+
+    @Resource
+    private SourceTypeUtils sourceTypeUtils;
 
     /**
      * 包材版本变更预览
@@ -194,9 +200,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         //关联产成品个数查询
         List<Long> packingVersionIds = new ArrayList<>(result.size());
         List<Long> changeIds = new ArrayList<>(result.size());
+        Map<Integer, List<SourceForm>> sourceTypeFromMap = new HashMap<>();
         for (PackingVersionResultVO packingVersionResultVO : result) {
             packingVersionIds.add(packingVersionResultVO.getId());
             changeIds.add(packingVersionResultVO.getChangeReason());
+            sourceTypeFromMap.computeIfAbsent(packingVersionResultVO.getSourceType(), type -> new ArrayList<>()).add(new SourceForm(packingVersionResultVO.getSourceId(), packingVersionResultVO.getSourceDestId()));
         }
         //查询变更原因描述
         Map<Long, String> changeReasonMap = packingVersionChangeReasonService.getChangeReasonMapByIds(changeIds);
@@ -361,7 +369,6 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
             upgradeEntity.setKitNumber(versionEntity.getKitNumber());
             upgradeEntity.setMainVersion(latestMainVersion + 1);
             upgradeEntity.setSubVersion(1);
-
         }
         if (PackingChangeType.SUB_VERSION_CHANGE == packingChangeType) {
             Integer latestSubVersion = this.getLatestSubVersion(versionEntity.getMaterialId(), versionEntity.getKitNumber(), versionEntity.getMainVersion());
@@ -1069,5 +1076,11 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         Page<MaterialSimpleVO> page = new Page<>(pageIndex, pageSize);
         List<MaterialSimpleVO> pageResult = this.baseMapper.selectMaterialForPackingByQueryForm(page, queryForm);
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), pageResult);
+    }
+
+    @Override
+    public List<SourceVO> getBatchSourceInfo(Collection<SourceForm> sourceForms) {
+        //todo 周二继续
+        return List.of();
     }
 }

@@ -3,6 +3,7 @@ package com.sxg.mrp.web.kit.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.enums.SourceType;
 import com.sxg.mybatisplus.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -86,10 +87,23 @@ public class KitEntity extends BaseEntity {
     private Long fromId;
 
     /**
-     * 下一个版本的id
+     * 来源类型
+     * 详见：{@link SourceType}
      */
-    @TableField("next_id")
-    private Long nextId;
+    @TableField("source_type")
+    private Integer sourceType;
+
+    /**
+     * 来源id
+     */
+    @TableField("source_id")
+    private Long sourceId;
+
+    /**
+     * 来源目标id(从来源id升级到目标id)
+     */
+    @TableField("source_dest_id")
+    private Long sourceDestId;
 
     /**
      * 描述

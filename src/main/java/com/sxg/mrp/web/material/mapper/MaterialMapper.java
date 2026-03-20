@@ -40,4 +40,52 @@ public interface MaterialMapper extends BaseMapper<MaterialEntity> {
      * @return 简单物料信息列表
      */
     List<MaterialSimpleVO> selectSimpleMaterialByIds(@Param("ids") Collection<Long> materialIds);
+
+    /**
+     * 根据编码查询物料信息
+     * @param page 分页参数
+     * @param materialCode 物料编码
+     * @return 物料信息列表
+     */
+    List<MaterialSimpleVO> selectMaterialByCode(Page<MaterialSimpleVO> page, @Param("code") String materialCode);
+
+    /**
+     * 根据名称查询物料信息
+     * @param page 分页参数
+     * @param materialName 物料名称
+     * @return 物料信息列表
+     */
+    List<MaterialSimpleVO> selectMaterialByName(Page<MaterialSimpleVO> page, @Param("name") String materialName);
+
+    /**
+     * 根据规格查询物料信息
+     * @param page 分页参数
+     * @param materialSpec 物料规格
+     * @return 物料信息列表
+     */
+    List<MaterialSimpleVO> selectMaterialBySpec(Page<MaterialSimpleVO> page, @Param("spec") String materialSpec);
+
+    /**
+     * 根据编码查询产成品信息
+      * @param page 分页参数
+      * @param materialCode 物料编码
+     * @return 产成品信息列表
+     */
+    List<MaterialSimpleVO> selectProductionByCode(Page<MaterialSimpleVO> page, @Param("code") String materialCode);
+
+    /**
+     * 根据名称查询产成品信息
+     * @param page 分页参数
+     * @param materialName 物料名称
+     * @return 产成品信息列表
+     */
+    List<MaterialSimpleVO> selectProductionByName(Page<MaterialSimpleVO> page, @Param("name") String materialName);
+
+    /**
+     * 根据规格查询产成品信息
+     * @param page 分页参数
+     * @param materialSpec 物料规格
+     * @return 产成品信息列表
+     */
+    List<MaterialSimpleVO> selectProductionBySpec(Page<MaterialSimpleVO> page, @Param("spec") String materialSpec);
 }
