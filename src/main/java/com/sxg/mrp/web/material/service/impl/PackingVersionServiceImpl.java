@@ -8,10 +8,12 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.enums.SourceType;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.form.SourceForm;
 import com.sxg.mrp.utils.CglibBeanUtils;
-import com.sxg.mrp.utils.SourceTypeUtils;
+import com.sxg.mrp.helper.SourceTypeHelper;
+import com.sxg.mrp.vo.SourceOptionKey;
 import com.sxg.mrp.vo.SourceVO;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
@@ -95,7 +97,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
     private KitDetailMapper kitDetailMapper;
 
     @Resource
-    private SourceTypeUtils sourceTypeUtils;
+    private SourceTypeHelper sourceTypeHelper;
 
     /**
      * 包材版本变更预览
@@ -210,11 +212,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         Map<Long, String> changeReasonMap = packingVersionChangeReasonService.getChangeReasonMapByIds(changeIds);
         //查询包材版本被产成品引用次数
         List<IdCountVO> idCountVOList = this.baseMapper.countProductReferenceTimes(packingVersionIds);
+        Map<SourceOptionKey, SourceVO> sourceInfoMap = sourceTypeHelper.getSourceInfo(sourceTypeFromMap);
         Map<Long, Long> idCountMap = idCountVOList.stream().collect(java.util.stream.Collectors.toMap(IdCountVO::getId, IdCountVO::getTimes));
         //查询关联文件
         for (PackingVersionResultVO packingVersionResultVO : result) {
             packingVersionResultVO.setUnionProductNumber(idCountMap.get(packingVersionResultVO.getId()));
             packingVersionResultVO.setChangeReasonDesc(changeReasonMap.get(packingVersionResultVO.getChangeReason()));
+            Integer sourceType = packingVersionResultVO.getSourceType();
+            Long sourceId = packingVersionResultVO.getSourceId();
+            Long destId = packingVersionResultVO.getSourceDestId();
+            SourceVO sourceVO = sourceInfoMap.get(new SourceOptionKey(sourceType, sourceId, destId));
+            SourceType type = SourceType.of(sourceType);
+            if (sourceVO != null) {
+                packingVersionResultVO.setSourceVersion(sourceVO.getSourceVersion());
+                packingVersionResultVO.setDestVersion(sourceVO.getDestVersion());
+                packingVersionResultVO.setSourceTypeDesc(type.getDesc());
+            }
         }
         return PageResult.buildPage(queryForm.getPageIndex(), queryForm.getPageSize(), page.getTotal(), page.getPages(), result);
     }
@@ -1080,7 +1093,32 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
 
     @Override
     public List<SourceVO> getBatchSourceInfo(Collection<SourceForm> sourceForms) {
-        //todo 周二继续
-        return List.of();
+        List<Long> ids = new  ArrayList<>(sourceForms.size() << 1);
+        for (SourceForm sourceForm : sourceForms) {
+            ids.add(sourceForm.getSourceId());
+            ids.add(sourceForm.getDestId());
+        }
+        List<PackingVersionEntity> packingVersionEntityList = this.listByIds(ids);
+        if (packingVersionEntityList.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, PackingVersionEntity> packingVersionIdMap = packingVersionEntityList.stream().collect(Collectors.toMap(PackingVersionEntity::getId, Function.identity(), (v1, v2) -> v1));
+        List<SourceVO> result = new ArrayList<>(sourceForms.size());
+        for (SourceForm sourceForm : sourceForms) {
+            Long sourceId = sourceForm.getSourceId();
+            Long destId = sourceForm.getDestId();
+            PackingVersionEntity sourceEntity = packingVersionIdMap.get(sourceId);
+            PackingVersionEntity destEntity = packingVersionIdMap.get(destId);
+            if (sourceEntity == null || destEntity == null) {
+                continue;
+            }
+            SourceVO sourceVO = new SourceVO();
+            sourceVO.setSourceId(sourceId);
+            sourceVO.setSourceDestId(destId);
+            sourceVO.setSourceVersion("T" + String.format("%02d", sourceEntity.getKitNumber()) + "-B" + String.format("%02d", sourceEntity.getMainVersion()) + "-" + String.format("%02d", sourceEntity.getSubVersion()));
+            sourceVO.setDestVersion("T" + String.format("%02d", destEntity.getKitNumber()) + "-B" + String.format("%02d", destEntity.getMainVersion()) + "-" + String.format("%02d", destEntity.getSubVersion()));
+            result.add(sourceVO);
+        }
+        return result;
     }
 }

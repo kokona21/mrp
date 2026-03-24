@@ -253,9 +253,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         for (Map.Entry<PackingOptionKey, List<PackingVersionEntity>> entry : optionMap.entrySet()) {
             PackingOptionKey key = entry.getKey();
             MaterialPackingOption option = new MaterialPackingOption();
-            option.setMaterialId(key.getMaterialId());
-            option.setKitNumber(key.getKitNumber());
-            option.setMainVersion(key.getMainVersion());
+            option.setMaterialId(key.materialId());
+            option.setKitNumber(key.kitNumber());
+            option.setMainVersion(key.mainVersion());
             option.setVersionList(entry.getValue());
             options.add(option);
         }

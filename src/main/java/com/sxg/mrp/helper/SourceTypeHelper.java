@@ -1,9 +1,10 @@
-package com.sxg.mrp.utils;
+package com.sxg.mrp.helper;
 
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.enums.SourceType;
 import com.sxg.mrp.form.SourceForm;
 import com.sxg.mrp.strategy.source.SourceTypeStrategy;
+import com.sxg.mrp.vo.SourceOptionKey;
 import com.sxg.mrp.vo.SourceVO;
 import jakarta.annotation.Resource;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -18,7 +19,7 @@ import java.util.*;
  * @date: 2026/3/20 16:33
  */
 @Component
-public class SourceTypeUtils {
+public class SourceTypeHelper {
 
     @Resource
     private ApplicationContext applicationContext;
@@ -41,7 +42,7 @@ public class SourceTypeUtils {
      * 获取来源信息
      * @param sourceTypeMap 来源类型
      */
-    public void getSourceInfo(Map<Integer, List<SourceForm>> sourceTypeMap) {
+    public Map<SourceOptionKey, SourceVO> getSourceInfo(Map<Integer, List<SourceForm>> sourceTypeMap) {
         Set<Integer> typeSet = sourceTypeMap.keySet();
         for (Integer type : typeSet) {
             SourceType sourceType = SourceType.of(type);
@@ -49,12 +50,14 @@ public class SourceTypeUtils {
                 throw new CommonException("当前来源类型不存在");
             }
         }
-        List<SourceVO> resultList = new ArrayList<>();
+        Map<SourceOptionKey, SourceVO> result = new HashMap<>(sourceTypeMap.size());
         for (Map.Entry<Integer, List<SourceForm>> entry : sourceTypeMap.entrySet()) {
-            SourceTypeStrategy bizServiceClass = sourceTypeStrategyMap.get(SourceType.of(entry.getKey()));
-            resultList.addAll(bizServiceClass.getBatchSourceInfo(entry.getValue()));
+            Integer sourceType = entry.getKey();
+            SourceTypeStrategy bizServiceClass = sourceTypeStrategyMap.get(SourceType.of(sourceType));
+            List<SourceVO> batchSourceInfo = bizServiceClass.getBatchSourceInfo(entry.getValue());
+            batchSourceInfo.forEach(sourceVO -> result.put(new SourceOptionKey(sourceType, sourceVO.getSourceId(), sourceVO.getSourceDestId()), sourceVO));
         }
-
+        return result;
     }
 
 }

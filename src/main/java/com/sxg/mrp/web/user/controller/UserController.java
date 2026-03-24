@@ -1,5 +1,6 @@
 package com.sxg.mrp.web.user.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.user.vo.UserInfoVO;
 import com.sxg.mrp.web.user.form.LoginForm;
@@ -60,6 +61,12 @@ public class UserController {
             throw new CommonException("两次输入的密码不一致");
         }
         userService.addUser(userAddForm.getUsername(), password);
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "用户登出", description = "用户登出")
+    public void logout() {
+        StpUtil.logout();
     }
 
 
