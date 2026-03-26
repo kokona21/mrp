@@ -1,5 +1,7 @@
 package com.sxg.mrp.web.bom.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.bom.entity.BomFileEntity;
@@ -54,5 +56,18 @@ public class BomFileServiceImpl extends ServiceImpl<BomFileMapper, BomFileEntity
         }
         this.saveBatch(bomFileEntityList);
         fileSessionService.completeFileSession(fileSessionId);
+    }
+
+    /**
+     * 根据业务ID获取文件ID列表
+     * @param bizId 业务ID
+     * @return 文件ID列表
+     */
+    @Override
+    public List<Long> getFileIdByBizId(Long bizId) {
+        LambdaQueryWrapper<BomFileEntity> queryWrapper = Wrappers.lambdaQuery(BomFileEntity.class);
+        queryWrapper.select(BomFileEntity::getFileId).eq(BomFileEntity::getBomId, bizId);
+        queryWrapper.eq(BomFileEntity::getBomId, bizId);
+        return this.list(queryWrapper).stream().map(BomFileEntity::getFileId).toList();
     }
 }

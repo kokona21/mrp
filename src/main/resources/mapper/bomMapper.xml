@@ -47,7 +47,7 @@
     </select>
 
     <select id="selectBomByPage" resultType="com.sxg.mrp.web.bom.vo.BomVO">
-        select a.id as materialId, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec,
+        select a.id as materialId, a.material_name as materialName, a.material_code as materialCode, a.material_spec as materialSpec, a.source_type as sourceType, a.source_id as sourceId, a.source_dest_id as sourceDestId,
         b.`name`,
         c.id as id, c.status, c.main_version as mainVersion, c.sub_version as subVersion, c.editor, c.updated, c.creator, c.created
         from material a

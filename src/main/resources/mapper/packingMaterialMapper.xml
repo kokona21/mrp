@@ -22,7 +22,7 @@
             </if>
             and a.deleted = 0 and b.deleted = 0 and d.deleted = 0 and e.deleted = 0
         </where>
-        group by a.id, a.main_version, a.sub_version, a.set_number, a.remark, a.change_type, a.change_reason, b.material_code, b.material_name, b.material_spec
+        group by a.id, a.main_version, a.sub_version, a.kit_number, a.remark, a.change_type, a.change_reason, b.material_code, b.material_name, b.material_spec
     </select>
 
     <select id="countProductReferenceTimes" resultType="com.sxg.mrp.web.material.vo.IdCountVO">

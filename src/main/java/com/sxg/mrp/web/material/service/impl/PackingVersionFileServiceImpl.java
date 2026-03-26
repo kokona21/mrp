@@ -92,4 +92,17 @@ public class PackingVersionFileServiceImpl extends ServiceImpl<PackingVersionFil
         }
         fileSessionService.completeFileSession(fileSessionId);
     }
+
+    /**
+     * 根据业务ID获取文件ID列表
+     * @param bizId 业务ID
+     * @return 文件ID列表
+     */
+    @Override
+    public List<Long> getFileIdByBizId(Long bizId) {
+        LambdaQueryWrapper<PackingVersionFileEntity> queryWrapper = Wrappers.lambdaQuery(PackingVersionFileEntity.class);
+        queryWrapper.select(PackingVersionFileEntity::getFileId);
+        queryWrapper.eq(PackingVersionFileEntity::getPackingVersionId, bizId);
+        return this.list(queryWrapper).stream().map(PackingVersionFileEntity::getFileId).toList();
+    }
 }

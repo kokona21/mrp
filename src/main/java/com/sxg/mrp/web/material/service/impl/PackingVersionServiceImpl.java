@@ -206,7 +206,12 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         for (PackingVersionResultVO packingVersionResultVO : result) {
             packingVersionIds.add(packingVersionResultVO.getId());
             changeIds.add(packingVersionResultVO.getChangeReason());
-            sourceTypeFromMap.computeIfAbsent(packingVersionResultVO.getSourceType(), type -> new ArrayList<>()).add(new SourceForm(packingVersionResultVO.getSourceId(), packingVersionResultVO.getSourceDestId()));
+            Long sourceId = packingVersionResultVO.getSourceId();
+            Long destId = packingVersionResultVO.getSourceDestId();
+            Integer sourceType = packingVersionResultVO.getSourceType();
+            if (sourceId != null &&  sourceType != null &&destId != null) {
+                sourceTypeFromMap.computeIfAbsent(sourceType, type -> new ArrayList<>()).add(new SourceForm(sourceId, destId));
+            }
         }
         //查询变更原因描述
         Map<Long, String> changeReasonMap = packingVersionChangeReasonService.getChangeReasonMapByIds(changeIds);
@@ -361,15 +366,20 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
         if (bomSimpleList == null || bomSimpleList.isEmpty()) {
             throw new CommonException("包材版本不存在关联的BOM");
         }
+        long newVersionId = snowflakeService.getId();
         PackingVersionEntity upgradeEntity = new PackingVersionEntity();
+        upgradeEntity.setId(newVersionId);
         upgradeEntity.setMaterialId(versionEntity.getMaterialId());
         upgradeEntity.setEnableDate(changeForm.getNewEnableDate());
         upgradeEntity.setDisableDate(changeForm.getNewDisableDate());
         upgradeEntity.setChangeType(changeType);
         upgradeEntity.setChangeReason(changeReasonId);
-        upgradeEntity.setFromVersionId(versionEntity.getId());
+        upgradeEntity.setFromVersionId(packingVersionId);
         upgradeEntity.setDescription(changeForm.getChangeDescription());
         upgradeEntity.setRemark(changeForm.getRemark());
+        upgradeEntity.setSourceType(SourceType.PACKING_VERSION_UPGRADE.getType());
+        upgradeEntity.setSourceId(packingVersionId);
+        upgradeEntity.setSourceDestId(newVersionId);
         // 变更规则：1套装号变更 将套装号 + 1，子版本号置为1；2主版本号变更 主版本号 + 1，子版本号置为1；3子版本号变更 子版本号 + 1
         if (PackingChangeType.KIT_NUMBER_CHANGE == packingChangeType) {
             Integer latestPackingKitNumber = this.getLatestPackingKitNumber(versionEntity.getMaterialId());
@@ -579,6 +589,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                 insertEntity.setApprovalId(bomApprovalId);
                 insertEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
                 insertEntity.setLatestApprovalTime(approvalTime);
+                insertEntity.setSourceType(SourceType.PACKING_VERSION_UPGRADE.getType());
+                insertEntity.setSourceId(packingVersionId);
+                insertEntity.setSourceDestId(newVersionId);
                 LocalDate newEnableDate = upgradeForm.getNewEnableDate();
                 LocalDate newDisableDate = upgradeForm.getNewDisableDate();
                 if (newEnableDate == null) {
@@ -653,6 +666,9 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
                     insertPackingEntity.setApprovalId(packingApprovalId);
                     insertPackingEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
                     insertPackingEntity.setLatestApprovalTime(approvalTime);
+                    insertPackingEntity.setSourceType(SourceType.PACKING_VERSION_UPGRADE.getType());
+                    insertPackingEntity.setSourceId(packingVersionId);
+                    insertPackingEntity.setSourceDestId(newVersionId);
                     packingInsertList.add(insertPackingEntity);
                     approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.PACKING_VERSION_MANAGEMENT, newPackingId, ApprovalOperateType.UPGRADE, packingVO.getVersionId(), packingApprovalId));
                     BomDetailEntity bomDetailEntity = new BomDetailEntity();

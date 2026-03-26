@@ -5,6 +5,7 @@ import com.sxg.common.PageResult;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
+import com.sxg.mrp.strategy.source.SourceTypeStrategy;
 import com.sxg.mrp.web.bom.entity.BomEntity;
 import com.sxg.mrp.web.bom.form.*;
 import com.sxg.mrp.web.bom.vo.*;
@@ -18,7 +19,7 @@ import java.util.List;
  * @author: jisai
  * @date: 2025/9/19 15:33
  */
-public interface BomService extends IService<BomEntity>, OperateLockStrategy, ApprovalStrategy {
+public interface BomService extends IService<BomEntity>, OperateLockStrategy, ApprovalStrategy, SourceTypeStrategy {
 
     /**
      * 分页查询BOM列表

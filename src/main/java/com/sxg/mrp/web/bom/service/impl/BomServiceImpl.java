@@ -8,7 +8,12 @@ import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
 import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.enums.SourceType;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
+import com.sxg.mrp.form.SourceForm;
+import com.sxg.mrp.helper.SourceTypeHelper;
+import com.sxg.mrp.vo.SourceOptionKey;
+import com.sxg.mrp.vo.SourceVO;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.enums.ApprovalStatus;
@@ -91,6 +96,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
     @Resource
     private ApprovalService approvalService;
 
+    @Resource
+    private SourceTypeHelper sourceTypeHelper;
+
     /**
      * 分页查询BOM列表
      * @param queryForm 查询表单
@@ -107,22 +115,39 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
         }
         Set<Long> materialIdSet = new HashSet<>(bomVOList.size());
         Set<Long> userIdSet = new HashSet<>(bomVOList.size());
+        Map<Integer, List<SourceForm>> sourceFormMap = new HashMap<>();
         for (BomVO bomVO : bomVOList) {
             materialIdSet.add(bomVO.getMaterialId());
             userIdSet.add(bomVO.getCreator());
             userIdSet.add(bomVO.getEditor());
+            Long sourceId = bomVO.getSourceId();
+            Long destId = bomVO.getSourceDestId();
+            if (sourceId != null && destId != null) {
+                sourceFormMap.computeIfAbsent(bomVO.getSourceType(), k -> new ArrayList<>()).add(new SourceForm(sourceId, destId));
+            }
         }
         List<UserEntity> userEntityList = userService.listByIds(userIdSet);
         Map<Long, String> userIdNameMap = userEntityList.stream().collect(Collectors.toMap(UserEntity::getId, UserEntity::getUsername, (v1, v2) -> v2));
         LambdaQueryWrapper<BomEntity> queryWrapper = Wrappers.lambdaQuery(BomEntity.class);
         queryWrapper.in(BomEntity::getMaterialId, materialIdSet);
         List<BomEntity> bomEntityList = this.list(queryWrapper);
+        Map<SourceOptionKey, SourceVO> sourceInfoMap = sourceTypeHelper.getSourceInfo(sourceFormMap);
         for (BomVO bomVO : bomVOList) {
             Long materialId = bomVO.getMaterialId();
             LocalDateTime created = bomVO.getCreated();
             bomVO.setHistoricalProductCount((int) bomEntityList.stream().filter(e -> Objects.equals(e.getMaterialId(), materialId) && e.getCreated().isBefore(created)).count());
             bomVO.setCreatorName(userIdNameMap.get(bomVO.getCreator()));
             bomVO.setEditorName(userIdNameMap.get(bomVO.getEditor()));
+            Integer sourceType = bomVO.getSourceType();
+            Long sourceId = bomVO.getSourceId();
+            Long destId = bomVO.getSourceDestId();
+            if (sourceType != null && sourceId != null && destId != null) {
+                SourceType type = SourceType.of(sourceType);
+                SourceVO sourceVO = sourceInfoMap.get(new SourceOptionKey(sourceType, sourceId, destId));
+                bomVO.setSourceTypeDesc(type.getDesc());
+                bomVO.setSourceVersion(sourceVO.getSourceVersion());
+                bomVO.setDestVersion(sourceVO.getDestVersion());
+            }
         }
         return PageResult.buildPage(pageIndex, pageSize, bomVOPage.getTotal(), bomVOPage.getPages(), bomVOList);
     }
@@ -807,6 +832,9 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
             insertBomEntity.setApprovalId(approvalId);
             insertBomEntity.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
             insertBomEntity.setLatestApprovalTime(approvalTime);
+            insertBomEntity.setSourceType(SourceType.BOM_UPGRADE.getType());
+            insertBomEntity.setSourceId(bomId);
+            insertBomEntity.setSourceDestId(id);
             bomInsertList.add(insertBomEntity);
             approvalList.add(new ApprovalForUpgradeForm(ApprovalBizType.BOM_MANAGEMENT, id, ApprovalOperateType.UPGRADE, bomEntity.getId(), approvalId));
             combination.stream().map(MaterialPackingOption::getVersionList).flatMap(List::stream).forEach(version -> {
@@ -884,5 +912,35 @@ public class BomServiceImpl extends ServiceImpl<BomMapper, BomEntity> implements
     @Override
     public String getRelatedBusinessName() {
         return "BOM管理";
+    }
+
+    @Override
+    public List<SourceVO> getBatchSourceInfo(Collection<SourceForm> sourceForms) {
+        List<Long> ids = new ArrayList<>(sourceForms.size() << 1);
+        for (SourceForm sourceForm : sourceForms) {
+            ids.add(sourceForm.getSourceId());
+            ids.add(sourceForm.getDestId());
+        }
+        List<BomEntity> bomEntityList = this.listByIds(ids);
+        if (bomEntityList.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, BomEntity> bomIdMap = bomEntityList.stream().collect(Collectors.toMap(BomEntity::getId, Function.identity()));
+        List<SourceVO>  sourceVOList = new ArrayList<>(sourceForms.size());
+        for (SourceForm sourceForm : sourceForms) {
+            Long sourceId = sourceForm.getSourceId();
+            Long destId = sourceForm.getDestId();
+            BomEntity sourceBomEntity = bomIdMap.get(sourceId);
+            BomEntity destBomEntity = bomIdMap.get(destId);
+            if (sourceBomEntity != null && destBomEntity != null) {
+                SourceVO sourceVO = new SourceVO();
+                sourceVO.setSourceId(sourceId);
+                sourceVO.setSourceDestId(destId);
+                sourceVO.setSourceVersion(String.format("%02d.%d", sourceBomEntity.getMainVersion(), sourceBomEntity.getSubVersion()));
+                sourceVO.setDestVersion(String.format("%02d.%d", destBomEntity.getMainVersion(), destBomEntity.getSubVersion()));
+                sourceVOList.add(sourceVO);
+            }
+        }
+        return sourceVOList;
     }
 }

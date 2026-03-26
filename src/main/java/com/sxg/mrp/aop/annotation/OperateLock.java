@@ -17,7 +17,7 @@ import java.lang.annotation.*;
 public @interface OperateLock {
 
     /**
-     * 锁的key(例如数据id)，可以使用SpEL表达式
+     * 数据id：例如某行数据，后续会根据该id通过策略类拿到真正要锁定的id，可以使用SpEL表达式
      * @return dataId
      */
     String dataId();

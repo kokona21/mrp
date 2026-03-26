@@ -1,6 +1,7 @@
 package com.sxg.mrp.web.material.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.sxg.mrp.strategy.file.FileStrategy;
 import com.sxg.mrp.web.material.entity.PackingVersionFileEntity;
 
 import java.util.List;
@@ -9,7 +10,7 @@ import java.util.List;
  * @author: jisai
  * @date: 2025/11/7 14:12
  */
-public interface PackingVersionFileService extends IService<PackingVersionFileEntity> {
+public interface PackingVersionFileService extends IService<PackingVersionFileEntity>, FileStrategy {
 
     /**
      * 保存包材版本文件关联关系

@@ -1,7 +1,9 @@
 package com.sxg.mrp.web.file.enums;
 
 import com.sxg.mrp.strategy.file.FileStrategy;
+import com.sxg.mrp.web.bom.service.BomFileService;
 import com.sxg.mrp.web.kit.service.KitFileService;
+import com.sxg.mrp.web.material.service.PackingVersionFileService;
 import lombok.Getter;
 
 import java.util.HashMap;
@@ -22,7 +24,12 @@ public enum FileUploadBizType {
     /**
      * 包材版本管理
      */
-    PACKAGING_VERSION_MANAGEMENT(2,  null, 5, "包材版本管理")
+    PACKAGING_VERSION_MANAGEMENT(2, PackingVersionFileService.class, 5, "包材版本管理"),
+
+    /**
+     * BOM管理
+     */
+    BOM_MANAGEMENT(3, BomFileService.class, 5, "BOM管理"),
     ;
 
     /**

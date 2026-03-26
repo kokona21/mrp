@@ -5,6 +5,7 @@ import com.sxg.common.PageResult;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.strategy.approval.ApprovalStrategy;
 import com.sxg.mrp.strategy.operate.OperateLockStrategy;
+import com.sxg.mrp.strategy.source.SourceTypeStrategy;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
@@ -16,7 +17,7 @@ import jakarta.validation.Valid;
  * @author: jisai
  * @date: 2026/2/3 13:46
  */
-public interface KitService extends IService<KitEntity>, ApprovalStrategy, OperateLockStrategy {
+public interface KitService extends IService<KitEntity>, ApprovalStrategy, OperateLockStrategy, SourceTypeStrategy {
 
     /**
      * 添加套装号

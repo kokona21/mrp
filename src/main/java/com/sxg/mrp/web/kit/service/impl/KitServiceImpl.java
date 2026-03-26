@@ -6,8 +6,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.PageResult;
 import com.sxg.common.exception.CommonException;
+import com.sxg.leaf.snowflake.SnowflakeService;
 import com.sxg.mrp.enums.EnableStaus;
+import com.sxg.mrp.enums.SourceType;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
+import com.sxg.mrp.form.SourceForm;
+import com.sxg.mrp.helper.SourceTypeHelper;
+import com.sxg.mrp.vo.SourceOptionKey;
+import com.sxg.mrp.vo.SourceVO;
 import com.sxg.mrp.web.approval.enums.ApprovalBizType;
 import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
@@ -37,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +68,12 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
 
     @Resource
     private ApprovalService approvalService;
+
+    @Resource
+    private SnowflakeService snowflakeService;
+
+    @Resource
+    private SourceTypeHelper sourceTypeHelper;
 
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
@@ -135,10 +148,16 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         }
         Set<Long> userIds = new HashSet<>(result.size());
         Set<Long> materialIds = new HashSet<>(result.size());
+        Map<Integer, List<SourceForm>> sourceFormMap = new HashMap<>();
         for (KitResultVO kitResultVO : result) {
             userIds.add(kitResultVO.getCreator());
             userIds.add(kitResultVO.getEditor());
             materialIds.add(kitResultVO.getMaterialId());
+            Long sourceId = kitResultVO.getSourceId();
+            Long destId = kitResultVO.getSourceDestId();
+            if (sourceId != null && destId != null) {
+                sourceFormMap.computeIfAbsent(kitResultVO.getSourceType(), k -> new ArrayList<>()).add(new SourceForm(sourceId, destId));
+            }
         }
         LambdaQueryWrapper<KitEntity> queryWrapper = Wrappers.lambdaQuery(KitEntity.class);
         queryWrapper.select(KitEntity::getId, KitEntity::getMaterialId, KitEntity::getCreated);
@@ -146,12 +165,23 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         List<KitEntity> kitEntityList = this.list(queryWrapper);
         List<UserEntity> userEntityList = userService.listByIds(userIds);
         Map<Long, String> userIdNameMap = userEntityList.stream().collect(Collectors.toMap(UserEntity::getId, UserEntity::getUsername, (v1, v2) -> v2));
+        Map<SourceOptionKey, SourceVO> sourceInfoMap = sourceTypeHelper.getSourceInfo(sourceFormMap);
         for (KitResultVO kitResultVO : result) {
             Long materialId = kitResultVO.getMaterialId();
             LocalDateTime created = kitResultVO.getCreated();
             kitResultVO.setCreatorName(userIdNameMap.get(kitResultVO.getCreator()));
             kitResultVO.setEditorName(userIdNameMap.get(kitResultVO.getEditor()));
             kitResultVO.setHistoryKitNumber((int) kitEntityList.stream().filter(e -> Objects.equals(e.getMaterialId(), materialId) && e.getCreated().isBefore(created)).count());
+            Integer sourceType = kitResultVO.getSourceType();
+            Long sourceId = kitResultVO.getSourceId();
+            Long destId = kitResultVO.getSourceDestId();
+            if (sourceType != null && sourceId != null && destId != null) {
+                SourceType type = SourceType.of(sourceType);
+                SourceVO sourceVO = sourceInfoMap.get(new SourceOptionKey(sourceType, sourceId, destId));
+                kitResultVO.setSourceTypeDesc(type.getDesc());
+                kitResultVO.setSourceVersion(sourceVO.getSourceVersion());
+                kitResultVO.setDestVersion(sourceVO.getDestVersion());
+            }
         }
         return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), result);
     }
@@ -243,13 +273,17 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         if (!isAllPacking) {
             throw new CommonException("套装号明细中存在非包材物料");
         }
+        long newKitId = snowflakeService.getId();
         KitEntity newKitEntity = new KitEntity();
+        newKitEntity.setId(newKitId);
         newKitEntity.setMaterialId(materialId);
         newKitEntity.setKitNumber(newKitNumber);
         newKitEntity.setDescription(upgradeForm.getDescription());
         newKitEntity.setFromId(originId);
+        newKitEntity.setSourceType(SourceType.KIT_NUMBER_UPGRADE.getType());
+        newKitEntity.setSourceId(originId);
+        newKitEntity.setSourceDestId(newKitId);
         this.save(newKitEntity);
-        Long newKitId = newKitEntity.getId();
         Long fileSessionId = upgradeForm.getFileSessionId();
         if (fileSessionId != null) {
             //保存文件
@@ -399,5 +433,41 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
     @Override
     public String getRelatedBusinessName() {
         return "套装号升级";
+    }
+
+    /**
+     * 批量获取来源信息
+     * @param sourceForms 源表单
+     * @return 源信息列表
+     */
+    @Override
+    public List<SourceVO> getBatchSourceInfo(Collection<SourceForm> sourceForms) {
+        List<Long> ids = new ArrayList<>(sourceForms.size() << 1);
+        for (SourceForm sourceForm : sourceForms) {
+            ids.add(sourceForm.getSourceId());
+            ids.add(sourceForm.getDestId());
+        }
+        List<KitEntity> kitEntityList = this.listByIds(ids);
+        if (kitEntityList.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, KitEntity> kitEntityMap = kitEntityList.stream().collect(Collectors.toMap(KitEntity::getId, Function.identity()));
+        List<SourceVO> sourceVOList = new ArrayList<>(sourceForms.size());
+        for (SourceForm sourceForm : sourceForms) {
+            Long sourceId = sourceForm.getSourceId();
+            Long destId = sourceForm.getDestId();
+            KitEntity sourceKitEntity = kitEntityMap.get(sourceId);
+            KitEntity destKitEntity = kitEntityMap.get(destId);
+            if (sourceKitEntity == null || destKitEntity == null) {
+                continue;
+            }
+            SourceVO sourceVO = new SourceVO();
+            sourceVO.setSourceId(sourceId);
+            sourceVO.setSourceDestId(destId);
+            sourceVO.setSourceVersion("T" + String.format("%02d", sourceKitEntity.getKitNumber()));
+            sourceVO.setDestVersion("T" + String.format("%02d", destKitEntity.getKitNumber()));
+            sourceVOList.add(sourceVO);
+        }
+        return sourceVOList;
     }
 }
