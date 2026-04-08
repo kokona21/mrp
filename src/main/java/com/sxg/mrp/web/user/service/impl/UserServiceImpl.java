@@ -1,6 +1,8 @@
 package com.sxg.mrp.web.user.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
 import com.sxg.mrp.web.user.vo.UserInfoVO;
@@ -13,6 +15,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @author: jisai
@@ -68,5 +75,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             userEntity.setPassword(passwordEncoder.encode("123456"));
         }
         this.save(userEntity);
+    }
+
+    /**
+     * 根据用户ids获取用户id和用户名的map
+     * @param userIds 用户ids
+     * @return 用户id和用户名的map
+     */
+    @Override
+    public Map<Long, String> getUserIdNameMapByIds(Collection<Long> userIds) {
+        LambdaQueryWrapper<UserEntity> queryWrapper = Wrappers.lambdaQuery(UserEntity.class);
+        queryWrapper.select(UserEntity::getId, UserEntity::getUsername);
+        queryWrapper.in(UserEntity::getId, userIds);
+        List<UserEntity> userList = this.list(queryWrapper);
+        return userList.stream().filter(e -> e != null && e.getId() != null && e.getUsername() != null).collect(Collectors.toMap(UserEntity::getId, UserEntity::getUsername, (v1, v2) -> v2));
     }
 }

@@ -1,6 +1,6 @@
 package com.sxg.mrp.handler;
 
-import cn.dev33.satoken.stp.StpUtil;
+import com.sxg.mrp.context.UserContext;
 import com.sxg.mybatisplus.handler.BaseColumnMetaObjectHandler;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +16,7 @@ public class BaseColumnHandler extends BaseColumnMetaObjectHandler {
 
     @Override
     public Long getCurrentUser() {
-        return StpUtil.getLoginId(-1L);
+        return UserContext.getUserId();
     }
 
     @Override

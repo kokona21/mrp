@@ -2,12 +2,14 @@ package com.sxg.mrp.web.plan.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.sxg.mrp.web.plan.enums.PlanType;
 import com.sxg.mybatisplus.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -19,7 +21,6 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class PlanEntity extends BaseEntity {
 
-
     @Serial
     private static final long serialVersionUID = -3917789715869066519L;
 
@@ -28,31 +29,44 @@ public class PlanEntity extends BaseEntity {
 
     /**
      * 计划类型 1：月度 2：半年度 3：年度
+     * 详见: {@link PlanType}
      */
     @TableField("plan_type")
     private Integer planType;
 
     /**
-     * 开始时间
+     * 开始日期
      */
-    @TableField("start_time")
-    private LocalDateTime startTime;
+    @TableField("start_date")
+    private LocalDate startDate;
 
     /**
-     * 结束时间
+     * 结束日期
      */
-    @TableField("end_time")
-    private LocalDateTime endTime;
+    @TableField("end_date")
+    private LocalDate endDate;
 
     /**
-     * 完成度
+     * completion_rate 每天定时任务计算
      */
     @TableField("completion_rate")
     private BigDecimal completionRate;
 
     /**
-     * 状态
+     * 审批id
      */
-    @TableField("status")
-    private Integer status;
+    @TableField("approval_id")
+    private Long approvalId;
+
+    /**
+     * 审批状态
+     */
+    @TableField("approval_status")
+    private Integer approvalStatus;
+
+    /**
+     * 最新审批时间
+     */
+    @TableField("latest_approval_time")
+    private LocalDateTime latestApprovalTime;
 }

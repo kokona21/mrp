@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sxg.mrp.web.plan.mapper.PlanMapper">
+
+    <!--    分页查询计划列表-->
+    <select id="selectPlanByPage" resultType="com.sxg.mrp.web.plan.vo.PlanVO">
+        select id, plan_name as planName, plan_type as typeCode, start_date as startDate, end_date as endDate, completion_rate as completionRate, approval_status as approvalStatus, creator, created, editor, updated
+        from plan
+        <where>
+            <if test="queryForm.planName != null and queryForm.planName != ''">
+                plan_name like CONCAT('%', #{queryForm.planName}, '%')
+            </if>
+            <if test="queryForm.planType != null and queryForm.planType != ''">
+                plan_type = #{queryForm.typeCode}
+            </if>
+            <if test="queryForm.startDate != null">
+                start_date &gt;= #{queryForm.startDate}
+            </if>
+            <if test="queryForm.endDate != null">
+                end_date &lt;= #{queryForm.endDate}
+            </if>
+        </where>
+    </select>
+
+</mapper>

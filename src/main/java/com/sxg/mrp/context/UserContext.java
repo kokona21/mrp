@@ -14,6 +14,10 @@ public class UserContext {
      * @return 用户id
      */
     public static Long getUserId() {
-        return StpUtil.getLoginId(-1L);
+        try {
+            return StpUtil.getLoginId(-1L);
+        } catch (Exception e) {
+            return -1L;
+        }
     }
 }
