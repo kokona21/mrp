@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.material.entity.PackingVersionEntity;
+import com.sxg.mrp.web.material.form.PackingVersionKitForm;
 import com.sxg.mrp.web.material.vo.IdCountVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import com.sxg.mrp.web.material.vo.PackingVersionResultVO;
+import com.sxg.mrp.web.material.vo.PackingVersionSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -41,4 +43,12 @@ public interface PackingVersionMapper extends BaseMapper<PackingVersionEntity> {
      * @return 包材列表
      */
     List<MaterialSimpleVO> selectMaterialForPackingByQueryForm(Page<MaterialSimpleVO> page, @Param("queryForm") MaterialUnionQueryForm queryForm);
+
+    /**
+     * 根据查询表单分页查询包材简单列表
+     * @param page 分页参数
+     * @param kitForm 查询表单
+     * @return 包材列表
+     */
+    List<PackingVersionSimpleVO> selectPackingVersionSimpleForKit(Page<PackingVersionSimpleVO> page, @Param("form") PackingVersionKitForm kitForm);
 }

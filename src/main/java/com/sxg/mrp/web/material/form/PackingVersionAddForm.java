@@ -9,6 +9,7 @@ import org.hibernate.validator.constraints.Length;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * @author: jisai
@@ -24,6 +25,18 @@ public class PackingVersionAddForm implements Serializable {
     @Schema(description = "包材物料id")
     @NotNull(message = "包材物料id不能为空")
     private Long materialId;
+
+    /**
+     * 启用时间
+     */
+    @Schema(description = "启用时间")
+    private LocalDate enableDate;
+
+    /**
+     * 停用时间
+     */
+    @Schema(description = "停用时间")
+    private LocalDate disableDate;
 
     @Schema(description = "包材主版本号")
     @NotNull(message = "包材主版本号不能为空")

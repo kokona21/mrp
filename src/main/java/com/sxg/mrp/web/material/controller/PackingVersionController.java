@@ -110,4 +110,10 @@ public class PackingVersionController {
         return packingVersionService.getPackingMaterial(queryForm);
     }
 
+    @GetMapping("/getPackingVersionForKit")
+    @Operation(summary = "选择可混用的包材本本号(套装号)", description = "选择可混用的包材本本号(套装号)")
+    public PageResult<PackingVersionSimpleVO> getPackingVersionForKit(@Valid @ParameterObject PackingVersionKitForm kitForm) {
+        return packingVersionService.getPackingVersionForKit(kitForm);
+    }
+
 }

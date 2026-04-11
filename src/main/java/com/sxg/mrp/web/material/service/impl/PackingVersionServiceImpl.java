@@ -259,6 +259,7 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
             throw new CommonException("该包材已经添加过包材版本，请对现有包材版本进行编辑或升级");
         }
         PackingVersionEntity versionEntity = CglibBeanUtils.copy(addForm, PackingVersionEntity::new);
+        versionEntity.setEnableStatus(EnableStaus.calculateStatus(addForm.getEnableDate(), addForm.getDisableDate()).getCode());
         this.save(versionEntity);
         Long fileSessionId = addForm.getFileSessionId();
         if (fileSessionId != null) {
@@ -1136,5 +1137,22 @@ public class PackingVersionServiceImpl extends ServiceImpl<PackingVersionMapper,
             result.add(sourceVO);
         }
         return result;
+    }
+
+    /**
+     * 选择可混用的包材版本号
+     * @param kitForm 查询表单
+     * @return 可混用的包材版本号列表
+     */
+    @Override
+    public PageResult<PackingVersionSimpleVO> getPackingVersionForKit(PackingVersionKitForm kitForm) {
+        Integer pageIndex = kitForm.getPageIndex();
+        Integer pageSize = kitForm.getPageSize();
+        Page<PackingVersionSimpleVO> page = new Page<>(pageIndex, pageSize);
+        List<PackingVersionSimpleVO> list = this.baseMapper.selectPackingVersionSimpleForKit(page, kitForm);
+        if (list == null ||  list.isEmpty()) {
+            return PageResult.buildEmptyPage();
+        }
+        return PageResult.buildPage(pageIndex, pageSize, page.getTotal(), page.getPages(), list);
     }
 }

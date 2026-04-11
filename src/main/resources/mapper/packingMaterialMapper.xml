@@ -66,4 +66,23 @@
             </choose>
         </where>
     </select>
+
+<!--    根据表单查询包材版本（用于选择可混用的包材版本号）-->
+    <select id="selectPackingVersionSimpleForKit" resultType="com.sxg.mrp.web.material.vo.PackingVersionSimpleVO">
+        select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.kit_number as kitNumber, a.enable_date as enableDate, a.disable_date as disableDate,
+        b.id as materialId, b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec, b.unit_name as unitName
+        from packing_version a join material b on a.material_id = b.id
+        <where>
+            <if test="form.materialCode != null and form.materialCode != ''">
+                and b.material_code like concat('%', #{materialCode}, '%')
+            </if>
+            <if test="form.materialName != null and form.materialName != ''">
+                and b.material_name like concat('%', #{materialName}, '%')
+            </if>
+            <if test="form.materialSpec != null and form.materialSpec != ''">
+                and b.material_spec like concat('%', #{materialSpec}, '%')
+            </if>
+            and a.deleted = 0 and b.deleted = 0
+        </where>
+    </select>
 </mapper>

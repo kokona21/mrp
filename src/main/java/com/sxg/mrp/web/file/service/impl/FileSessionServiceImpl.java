@@ -61,6 +61,7 @@ public class FileSessionServiceImpl extends ServiceImpl<FileSessionMapper, FileS
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
     public Long createUploadSession(FileUploadBizType uploadBizType) {
         FileSessionEntity entity = new FileSessionEntity();
+        entity.setBizType(uploadBizType.getType());
         entity.setMaxFiles(uploadBizType.getMaxFiles());
         entity.setUploadedCount(0);
         entity.setStatus(FileSessionStatus.UPLOADING.getStatus());

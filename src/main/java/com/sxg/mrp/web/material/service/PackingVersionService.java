@@ -89,4 +89,11 @@ public interface PackingVersionService extends IService<PackingVersionEntity>, O
      * @return 包材物料列表
      */
     PageResult<MaterialSimpleVO> getPackingMaterial(@Valid MaterialUnionQueryForm queryForm);
+
+    /**
+     * 选择可混用的包材版本号
+     * @param kitForm 查询表单
+     * @return 包材版本简单对象
+     */
+    PageResult<PackingVersionSimpleVO> getPackingVersionForKit(@Valid PackingVersionKitForm kitForm);
 }
