@@ -56,6 +56,16 @@
                 </otherwise>
             </choose>
         </where>
+    </select>
 
+<!--    根据套装号ID获取套装号VO-->
+    <select id="selectKitVoByKitId" resultType="com.sxg.mrp.web.kit.vo.KitVO">
+        select a.id, a.kit_number as kitNumber, a.description as description, a.enable_date as enableDate, a.disable_date as disableDate,
+        b.material_name as materialName, b.material_code as materialCode, b.material_spec as materialSpec
+        from kit a left join material b on a.material_id = b.id
+        <where>
+            a.deleted = 0
+            and a.id = #{kitId}
+        </where>
     </select>
 </mapper>

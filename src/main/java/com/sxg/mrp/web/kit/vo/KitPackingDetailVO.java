@@ -11,8 +11,8 @@ import java.io.Serializable;
  * @date: 2026/2/5 15:11
  */
 @Data
-@Schema(name = "套装号详情值对象", description = "套装号详情值对象")
-public class KitDetailVO implements Serializable {
+@Schema(name = "套装号包材版本详情值对象", description = "套装号包材版本详情值对象")
+public class KitPackingDetailVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -594943389551544006L;

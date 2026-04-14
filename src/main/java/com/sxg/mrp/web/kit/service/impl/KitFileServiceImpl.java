@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sxg.common.exception.CommonException;
+import com.sxg.mrp.web.file.FileVO;
 import com.sxg.mrp.web.file.enums.FileOperateType;
 import com.sxg.mrp.web.file.service.FileSessionService;
 import com.sxg.mrp.web.file.service.FileTempService;
@@ -81,5 +82,18 @@ public class KitFileServiceImpl extends ServiceImpl<KitFileMapper, KitFileEntity
             this.saveBatch(kitFileEntityList);
         }
         fileSessionService.completeFileSession(fileSessionId);
+    }
+
+    /**
+     * 根据套装号ID获取文件列表
+     * @param kitId 套装号ID
+     * @return 文件列表
+     */
+    @Override
+    public List<FileVO> getKitFileByKitId(Long kitId) {
+        if (kitId == null) {
+            return List.of();
+        }
+        return this.baseMapper.selectKitFileByKitId(kitId);
     }
 }

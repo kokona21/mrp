@@ -10,6 +10,7 @@ import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.kit.vo.KitVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import jakarta.validation.Valid;
 
@@ -33,16 +34,10 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy, Opera
     PageResult<KitResultVO> getKitByPage(@Valid KitQueryForm queryForm);
 
     /**
-     * 更新套装号启用日期
-     * @param statusForm 套装号启用日期信息
+     * 更新套装号日期
+     * @param statusForm 套装号日期信息
      */
-    void updateKitEnableDate(@Valid KitStatusForm statusForm);
-
-    /**
-     * 更新套装号停用日期
-     * @param statusForm 套装号停用日期信息
-     */
-    void updateKitDisableDate(@Valid KitStatusForm statusForm);
+    void updateKitDate(@Valid KitStatusForm statusForm);
 
     /**
      * 套装号升级预览
@@ -82,4 +77,11 @@ public interface KitService extends IService<KitEntity>, ApprovalStrategy, Opera
      * @return 套装号物料列表
      */
     PageResult<MaterialSimpleVO> getKitMaterial(@Valid MaterialUnionQueryForm queryForm);
+
+    /**
+     * 根据套装号id获取套装号信息
+     * @param kitId 套装号id
+     * @return 套装号信息
+     */
+    KitVO getKitVoByKitId(Long kitId);
 }

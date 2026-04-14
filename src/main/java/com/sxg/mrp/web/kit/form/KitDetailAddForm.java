@@ -12,7 +12,7 @@ import java.io.Serializable;
  * @date: 2026/2/3 14:20
  */
 @Data
-@Schema(name = "套装号详情值对象", description = "套装号详情值对象")
+@Schema(name = "套装号详情表单", description = "套装号详情表单")
 public class KitDetailAddForm implements Serializable {
 
     @Serial

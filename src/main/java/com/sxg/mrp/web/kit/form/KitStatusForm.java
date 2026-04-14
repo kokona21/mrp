@@ -23,7 +23,9 @@ public class KitStatusForm implements Serializable {
     @NotNull(message = "套装号id不能为空")
     private Long id;
 
-    @Schema(description = "日期")
-    @NotNull(message = "日期不能为空")
-    private LocalDate date;
+    @Schema(description = "启用日期")
+    private LocalDate enableDate;
+
+    @Schema(description = "禁用日期")
+    private LocalDate disableDate;
 }

@@ -97,7 +97,7 @@ public class FileTempServiceImpl extends ServiceImpl<FileTempMapper, FileTempEnt
     @Override
     public List<Long> getFileIdBySessionIdAndOperateType(Long sessionId, FileOperateType operateType) {
         int status = this.fileSessionMapper.selectStatusById(sessionId);
-        if (!FileSessionStatus.UPLOADED.getStatus().equals(status)) {
+        if (!FileSessionStatus.UPLOADING.getStatus().equals(status)) {
             throw new CommonException("文件会话状态异常，请重新上传");
         }
         LambdaQueryWrapper<FileTempEntity> queryWrapper = Wrappers.lambdaQuery(FileTempEntity.class);

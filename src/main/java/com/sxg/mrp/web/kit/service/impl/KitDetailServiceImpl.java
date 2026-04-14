@@ -8,7 +8,7 @@ import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.mapper.KitDetailMapper;
 import com.sxg.mrp.web.kit.service.KitDetailService;
-import com.sxg.mrp.web.kit.vo.KitDetailVO;
+import com.sxg.mrp.web.kit.vo.KitPackingDetailVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,8 +30,8 @@ public class KitDetailServiceImpl extends ServiceImpl<KitDetailMapper, KitDetail
      * @return 套装号详情
      */
     @Override
-    public List<KitDetailVO> getDetailByKitId(Long kitId) {
-        return this.baseMapper.selectDetailByKitId(kitId);
+    public List<KitPackingDetailVO> getPackingDetailByKitId(Long kitId) {
+        return this.baseMapper.selectPackingDetailByKitId(kitId);
     }
 
     /**

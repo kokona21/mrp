@@ -2,7 +2,7 @@ package com.sxg.mrp.web.kit.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
-import com.sxg.mrp.web.kit.vo.KitDetailVO;
+import com.sxg.mrp.web.kit.vo.KitPackingDetailVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -18,5 +18,5 @@ public interface KitDetailMapper extends BaseMapper<KitDetailEntity> {
      * @param kitId 套装号id
      * @return 套装号详情
      */
-    List<KitDetailVO> selectDetailByKitId(@Param("kitId") Long kitId);
+    List<KitPackingDetailVO> selectPackingDetailByKitId(@Param("kitId") Long kitId);
 }

@@ -8,8 +8,6 @@
         select a.id, a.main_version as mainVersion, a.sub_version as subVersion, a.kit_number as kitNumber, a.remark, a.change_type as changeType, a.change_reason as changeReason,
         b.material_code as materialCode, b.material_name as materialName, b.material_spec as materialSpec
         from packing_version a left join material b on a.material_id = b.id
-        left join bom_detail d on a.material_id = d.material_id and a.id = d.version_id
-        left join bom e on d.bom_id = e.id
         <where>
             <if test="materialCode != null and materialCode != ''">
                 and b.material_code like concat('%', #{materialCode}, '%')
@@ -20,7 +18,7 @@
             <if test="productId != null and productId != ''">
                 and e.material_id = #{productId}
             </if>
-            and a.deleted = 0 and b.deleted = 0 and d.deleted = 0 and e.deleted = 0
+            and a.deleted = 0 and b.deleted = 0
         </where>
         group by a.id, a.main_version, a.sub_version, a.kit_number, a.remark, a.change_type, a.change_reason, b.material_code, b.material_name, b.material_spec
     </select>

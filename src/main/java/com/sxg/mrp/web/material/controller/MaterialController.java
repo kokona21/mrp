@@ -88,6 +88,7 @@ public class MaterialController {
     @GetMapping("/getMaterialByCode")
     @Operation(summary = "通过编码查询物料", description = "通过编码查询物料")
     public CursorResult<MaterialSimpleVO> getMaterialByCode(@Valid @ParameterObject KeywordCursorForm cursorForm) {
+        // todo 游标分页
         return materialService.getMaterialByCode(cursorForm);
     }
 

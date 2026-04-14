@@ -7,9 +7,10 @@ import com.sxg.mrp.form.MaterialUnionQueryForm;
 import com.sxg.mrp.web.kit.form.*;
 import com.sxg.mrp.web.kit.service.KitDetailService;
 import com.sxg.mrp.web.kit.service.KitService;
-import com.sxg.mrp.web.kit.vo.KitDetailVO;
+import com.sxg.mrp.web.kit.vo.KitPackingDetailVO;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.kit.vo.KitVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -50,22 +51,16 @@ public class KitController {
         return kitService.getKitByPage(queryForm);
     }
 
-    @GetMapping("/getDetailByKitId/{kitId}")
-    @Operation(summary = "根据套装号id查询套装号详情", description = "根据套装号id查询套装号详情")
-    public List<KitDetailVO> getDetailByKitId(@PathVariable @Schema(description = "套装号id") Long kitId) {
-        return kitDetailService.getDetailByKitId(kitId);
+    @GetMapping("/getPackingDetailByKitId/{kitId}")
+    @Operation(summary = "根据套装号id查询套装号可混用的包材版本详情", description = "根据套装号id查询套装号可混用的包材版本详情")
+    public List<KitPackingDetailVO> getPackingDetailByKitId(@PathVariable @Schema(description = "套装号id") Long kitId) {
+        return kitDetailService.getPackingDetailByKitId(kitId);
     }
 
     @PostMapping("/updateKitEnableDate")
-    @Operation(summary = "更新套装号启用日期", description = "更新套装号启用日期")
+    @Operation(summary = "更新套装号日期", description = "更新套装号日期")
     public void updateKitEnableDate(@Valid @RequestBody KitStatusForm statusForm) {
-        kitService.updateKitEnableDate(statusForm);
-    }
-
-    @PostMapping("/updateKitDisableDate")
-    @Operation(summary = "更新套装号停用日期", description = "更新套装号停用日期")
-    public void updateKitDisableDate(@Valid @RequestBody KitStatusForm statusForm) {
-        kitService.updateKitDisableDate(statusForm);
+        kitService.updateKitDate(statusForm);
     }
 
     @PostMapping("/previewKitUpgrade/{kitId}")
@@ -78,8 +73,8 @@ public class KitController {
     @PostMapping("/getKitDetailForUpgrade/{kitId}")
     @Operation(summary = "根据套装号id查询套装号详情(第二步：更新用)", description = "根据套装号id查询套装号详情(更新用)")
     @OperateLock(dataId = "#kitId", type = OperateLockType.KIT_OPERATE, stepName = "根据套装号id查询套装号详情")
-    public List<KitDetailVO> getKitDetailForUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
-        return kitDetailService.getDetailByKitId(kitId);
+    public List<KitPackingDetailVO> getKitDetailForUpgrade(@PathVariable @Schema(description = "套装号id") Long kitId) {
+        return kitDetailService.getPackingDetailByKitId(kitId);
     }
 
     @PostMapping("/upgradeKit")
@@ -107,4 +102,9 @@ public class KitController {
         return kitService.getKitMaterial(queryForm);
     }
 
+    @GetMapping("/getKitById/{kitId}")
+    @Operation(summary = "根据套装号id查询套装号详情", description = "根据套装号id查询套装号详情")
+    public KitVO getById(@PathVariable @Schema(description = "套装号id") Long kitId) {
+        return kitService.getKitVoByKitId(kitId);
+    }
 }

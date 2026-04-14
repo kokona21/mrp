@@ -7,6 +7,7 @@ import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.KitQueryForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitSimpleVO;
+import com.sxg.mrp.web.kit.vo.KitVO;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
 import org.apache.ibatis.annotations.Param;
 
@@ -40,4 +41,11 @@ public interface KitMapper extends BaseMapper<KitEntity> {
      * @return 产成品物料列表
      */
     List<MaterialSimpleVO> selectMaterialForKitByQueryForm(Page<MaterialSimpleVO> page, @Param("queryForm") MaterialUnionQueryForm queryForm);
+
+    /**
+     * 根据套装号ID获取套装号VO
+      * @param kitId 套装号ID
+     * @return 套装号VO
+     */
+    KitVO selectKitVoByKitId(Long kitId);
 }

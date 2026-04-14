@@ -19,6 +19,7 @@ import com.sxg.mrp.web.approval.enums.ApprovalOperateType;
 import com.sxg.mrp.web.approval.form.ApprovalForm;
 import com.sxg.mrp.web.approval.service.ApprovalService;
 import com.sxg.mrp.web.approval.vo.ApprovalResult;
+import com.sxg.mrp.web.file.FileVO;
 import com.sxg.mrp.web.kit.entity.KitDetailEntity;
 import com.sxg.mrp.web.kit.entity.KitEntity;
 import com.sxg.mrp.web.kit.form.*;
@@ -29,6 +30,7 @@ import com.sxg.mrp.web.kit.service.KitService;
 import com.sxg.mrp.web.kit.form.KitDetailAddForm;
 import com.sxg.mrp.web.kit.vo.KitResultVO;
 import com.sxg.mrp.web.kit.vo.KitUpgradePreviewVO;
+import com.sxg.mrp.web.kit.vo.KitVO;
 import com.sxg.mrp.web.material.entity.MaterialEntity;
 import com.sxg.mrp.web.material.service.MaterialService;
 import com.sxg.mrp.web.material.vo.MaterialSimpleVO;
@@ -187,14 +189,20 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
     }
 
     /**
-     * 更新套装号启用日期
-     * @param statusForm 套装号启用日期
+     * 更新套装号日期
+     * @param statusForm 套装号日期
      */
     @Override
     @Transactional(rollbackFor = {CommonException.class, Exception.class})
-    public void updateKitEnableDate(KitStatusForm statusForm) {
+    public void updateKitDate(KitStatusForm statusForm) {
         Long id = statusForm.getId();
-        LocalDate date = statusForm.getDate();
+        LocalDate enableDate = statusForm.getEnableDate();
+        LocalDate disableDate = statusForm.getDisableDate();
+        if (enableDate != null && disableDate != null) {
+            if (enableDate.isAfter(disableDate)) {
+                throw new CommonException("启用日期不能晚于禁用日期");
+            }
+        }
         KitEntity kitEntity = this.getById(id);
         if (kitEntity == null) {
             throw new CommonException("套装号不存在，无法更新启用日期");
@@ -202,26 +210,9 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
         KitEntity updateEntity = new KitEntity();
         updateEntity.setId(id);
         updateEntity.setVersion(kitEntity.getVersion());
-        updateEntity.setEnableDate(date);
-        this.updateById(updateEntity);
-    }
-
-    /**
-     * 更新套装号禁用日期
-     * @param statusForm 套装号禁用日期
-     */
-    @Override
-    public void updateKitDisableDate(KitStatusForm statusForm) {
-        Long id = statusForm.getId();
-        LocalDate date = statusForm.getDate();
-        KitEntity kitEntity = this.getById(id);
-        if (kitEntity == null) {
-            throw new CommonException("套装号不存在，无法更新禁用日期");
-        }
-        KitEntity updateEntity = new KitEntity();
-        updateEntity.setId(id);
-        updateEntity.setVersion(kitEntity.getVersion());
-        updateEntity.setDisableDate(date);
+        updateEntity.setEnableDate(enableDate);
+        updateEntity.setDisableDate(disableDate);
+        updateEntity.setEnableStatus(EnableStaus.calculateStatus(enableDate, disableDate).getCode());
         this.updateById(updateEntity);
     }
 
@@ -469,5 +460,21 @@ public class KitServiceImpl extends ServiceImpl<KitMapper, KitEntity> implements
             sourceVOList.add(sourceVO);
         }
         return sourceVOList;
+    }
+
+    /**
+     * 根据套装号ID获取套装号VO
+     * @param kitId 套装号ID
+     * @return 套装号VO
+     */
+    @Override
+    public KitVO getKitVoByKitId(Long kitId) {
+        KitVO kitVO = this.baseMapper.selectKitVoByKitId(kitId);
+        if (kitVO == null) {
+            throw new CommonException("套装号不存在");
+        }
+        List<FileVO> files = this.kitFileService.getKitFileByKitId(kitId);
+        kitVO.setFiles(files);
+        return kitVO;
     }
 }
